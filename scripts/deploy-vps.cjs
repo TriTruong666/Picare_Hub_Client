@@ -174,18 +174,23 @@ const getSshBaseArgs = () => {
   return sshArgs;
 };
 
+const shellQuote = (arg) => `'${String(arg).replace(/'/g, "'\\''")}'`;
+
 const sshCapture = (remoteCommand) => {
   return runCapture("ssh", [...getSshBaseArgs(), CONFIG.sshHost, remoteCommand]);
 };
 
 const sshBashInherit = (scriptContent, scriptArgs = []) => {
-  const sshArgs = [
-    ...getSshBaseArgs(),
-    CONFIG.sshHost,
+  const remoteCmd = [
     "bash",
     "-s",
     "--",
-    ...scriptArgs,
+    ...scriptArgs.map(shellQuote),
+  ].join(" ");
+  const sshArgs = [
+    ...getSshBaseArgs(),
+    CONFIG.sshHost,
+    remoteCmd,
   ];
   const result = spawnSync("ssh", sshArgs, {
     cwd: REPO_ROOT,
@@ -366,7 +371,7 @@ const REMOTE_BUILD_SCRIPT = [
   'set -Eeuo pipefail',
   '',
   'BUILD_DIR=$1',
-  'BUILD_SPECS_JSON=$2',
+  'BUILD_SPECS_B64=$2',
   'BUILD_ARG_KEYS_CSV=$3',
   'FULL_SHA=$4',
   'GIT_REMOTE=$5',
@@ -378,11 +383,11 @@ const REMOTE_BUILD_SCRIPT = [
   'echo "Build context: $BUILD_DIR"',
   'echo "Host arch:     $(uname -m)"',
   '',
-  'python3 - "$BUILD_DIR" "$BUILD_SPECS_JSON" "$BUILD_ARG_KEYS_CSV" "$FULL_SHA" "$GIT_REMOTE" "$DEPLOY_AT" <<\'PY\'',
-  'import json, os, subprocess, sys',
+  'python3 - "$BUILD_DIR" "$BUILD_SPECS_B64" "$BUILD_ARG_KEYS_CSV" "$FULL_SHA" "$GIT_REMOTE" "$DEPLOY_AT" <<\'PY\'',
+  'import base64, json, os, subprocess, sys',
   '',
-  'build_dir, specs_raw, arg_keys_csv, full_sha, git_remote, deploy_at = sys.argv[1:7]',
-  'specs = json.loads(specs_raw)',
+  'build_dir, specs_b64, arg_keys_csv, full_sha, git_remote, deploy_at = sys.argv[1:7]',
+  'specs = json.loads(base64.b64decode(specs_b64).decode("utf-8"))',
   'arg_keys = [k for k in arg_keys_csv.split(",") if k]',
   '',
   'env = os.environ.copy()',
@@ -432,15 +437,15 @@ const REMOTE_DEPLOY_SCRIPT = [
   'set -Eeuo pipefail',
   '',
   'BUILD_DIR=$1',
-  'DEPLOY_SPEC_JSON=$2',
+  'DEPLOY_SPEC_B64=$2',
   '',
   '[[ "$BUILD_DIR" =~ ^/tmp/picare-deploy-[A-Za-z0-9._-]+$ ]] || { echo "Invalid BUILD_DIR: $BUILD_DIR" >&2; exit 2; }',
   '',
-  'python3 - "$BUILD_DIR" "$DEPLOY_SPEC_JSON" <<\'PY\'',
-  'import fcntl, filecmp, json, os, shutil, subprocess, sys, tempfile, time',
+  'python3 - "$BUILD_DIR" "$DEPLOY_SPEC_B64" <<\'PY\'',
+  'import base64, fcntl, filecmp, json, os, shutil, subprocess, sys, tempfile, time',
   '',
   'build_dir = sys.argv[1]',
-  'spec = json.loads(sys.argv[2])',
+  'spec = json.loads(base64.b64decode(sys.argv[2]).decode("utf-8"))',
   '',
   'remote_dir = spec["remoteDir"]',
   'compose_file = spec["composeFile"]',
@@ -934,7 +939,7 @@ async function main() {
     const deployAt = new Date().toISOString();
     sshBashInherit(REMOTE_BUILD_SCRIPT, [
       remoteBuildDir,
-      JSON.stringify(resolvedBuilds),
+      Buffer.from(JSON.stringify(resolvedBuilds), "utf8").toString("base64"),
       (CONFIG.buildArgKeys || []).join(","),
       fullSha,
       gitRemote,
@@ -971,7 +976,7 @@ async function main() {
     };
     sshBashInherit(REMOTE_DEPLOY_SCRIPT, [
       remoteBuildDir,
-      JSON.stringify(deploySpec),
+      Buffer.from(JSON.stringify(deploySpec), "utf8").toString("base64"),
     ]);
     ok(`VPS deployment completed in ${formatDuration(Date.now() - deployStart)}.`);
 
@@ -984,7 +989,7 @@ async function main() {
 
     if (CONFIG.publicHealthUrl) {
       const publicBody = runCapture("curl", [
-        "-fsS",
+        "-fsSL",
         "--max-time",
         "10",
         CONFIG.publicHealthUrl,
