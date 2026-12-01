@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "doctor": "npx react-doctor@latest",
-    "deploy": "node scripts/deploy.js"
+    "deploy": "node scripts/deploy.js",
+    "deploy:vps": "node scripts/deploy-vps.cjs"
   },
   "dependencies": {
     "@floating-ui/react": "^0.27.19",
