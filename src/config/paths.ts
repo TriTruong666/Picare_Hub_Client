@@ -65,6 +65,15 @@ export const PATHS = {
     LICENSE_EDIT: "/dashboard/licenses/:licenseId/edit",
     LICENSE_LIST: "/dashboard/licenses",
     LICENSE_SUPPORT: "/dashboard/licenses/support",
+    AI_PLAYGROUND: {
+      ROOT: "/dashboard/ai-playground",
+      KNOWLEDGE: "/dashboard/ai-playground/knowledge",
+      GLOSSARY: "/dashboard/ai-playground/knowledge/glossary",
+      RETRIEVAL_LAB: "/dashboard/ai-playground/retrieval-lab",
+      PROMPTS: "/dashboard/ai-playground/prompts",
+      MEMORY: "/dashboard/ai-playground/memory",
+      EVALS: "/dashboard/ai-playground/evals",
+    },
     HELP: "/dashboard/help",
   },
 };

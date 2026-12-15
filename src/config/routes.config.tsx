@@ -9,12 +9,14 @@ import {
   FiFileText,
   FiBox,
   FiShield,
+  FiCpu,
 } from "react-icons/fi";
 import type { Role } from "@/hooks/useAuth";
 import {
   canAccessDashboard,
   canAccessDashboardPath,
   ADMIN_ACCESS_ROLES,
+  AI_PLAYGROUND_ROLES,
   QR_DASHBOARD_ROLES,
   CONTRACT_DASHBOARD_ROLES,
   DASHBOARD_OVERVIEW_ROLES,
@@ -42,6 +44,7 @@ export interface RouteConfig {
   path: string;
   element?: ReactNode;
   label?: string;
+  tag?: string;
   icon?: any;
   showInSidebar?: boolean;
   roles?: Role[];
@@ -119,6 +122,14 @@ export const PRIVATE_ROUTES: RouteConfig[] = [
     roles: DASHBOARD_OVERVIEW_ROLES,
     icon: FiLayout,
     showInSidebar: false,
+  },
+  {
+    path: PATHS.DASHBOARD.AI_PLAYGROUND.ROOT,
+    label: "AI Playground",
+    tag: "Mới",
+    roles: AI_PLAYGROUND_ROLES,
+    icon: FiCpu,
+    showInSidebar: true,
   },
   {
     path: PATHS.DASHBOARD.ACCOUNTS,
