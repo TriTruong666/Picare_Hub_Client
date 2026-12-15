@@ -22,6 +22,8 @@
   --font-haffer: "Haffer", system-ui, -apple-system, sans-serif;
   --font-bricolage: "Bricolage Grotesque", sans-serif;
   --font-inter: "Inter Tight", sans-serif;
+  --font-chat: "Google Sans Flex", "Google Sans", "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono-code: "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-over: "OverusedGrotesk", system-ui, sans-serif;
   --font-zoo: "Zen Tokyo Zoo", system-ui;
   --font-tourney: "Tourney", system-ui;
@@ -670,5 +672,37 @@ body.dark {
   background: radial-gradient(circle at 75% 25%, rgba(255, 255, 255, 0.5), transparent 60%);
   pointer-events: none;
 }
+
+/* KaTeX Math Rendering inside AI Playground (Vietnamese \text{} clarity + Gemini spacing) */
+.ai-markdown-math .katex {
+  font-size: 1.02em;
+  color: inherit;
+}
+
+.ai-markdown-math .katex .mtext {
+  font-family: var(--font-chat);
+  font-weight: 400;
+}
+
+.ai-markdown-math .katex-display {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 0.75rem;
+  background-color: #f8fafd;
+  border: 1px solid #e3e7ed;
+}
+
+.dark .ai-markdown-math .katex-display {
+  background-color: #1e1f20;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.ai-markdown-math .katex-display > .katex {
+  text-align: center;
+  white-space: nowrap;
+}
+
 
 
