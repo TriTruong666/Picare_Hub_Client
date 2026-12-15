@@ -1,7 +1,8 @@
-import { lazy } from "react";
+import { lazy, Suspense } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import {
   ADMIN_ACCESS_ROLES,
+  AI_PLAYGROUND_ROLES,
   QR_DASHBOARD_ROLES,
   CONTRACT_DASHBOARD_ROLES,
   DASHBOARD_OVERVIEW_ROLES,
@@ -9,6 +10,7 @@ import {
 } from "@/config/dashboardAccess";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthGuard } from "@/components/guards/AuthGuard";
+import { FullScreenSpinner } from "@/components/custom_ui/Spinner";
 import { PATHS } from "@/config/paths";
 import ServiceSuspendedPage from "@/components/common/ServiceSuspendedPage";
 import {
@@ -74,6 +76,9 @@ const SecuritySettingDashboardPage = lazy(() =>
 const SystemSettingDashboardPage = lazy(
   () => import("@/pages/private/SystemSettingDashboardPage"),
 );
+const AIPlaygroundShell = lazy(
+  () => import("@/pages/private/ai-playground/AIPlaygroundShell"),
+);
 
 export default function PrivateRoutes() {
   const { user } = useAuth();
@@ -81,6 +86,16 @@ export default function PrivateRoutes() {
     <AuthGuard>
       {user?.role === "admin" && <ModalContainer />}
       <Routes>
+        <Route
+          path="ai-playground/*"
+          element={
+            <AuthGuard allowedRoles={AI_PLAYGROUND_ROLES}>
+              <Suspense fallback={<FullScreenSpinner />}>
+                <AIPlaygroundShell />
+              </Suspense>
+            </AuthGuard>
+          }
+        />
         <Route element={<DashboardLayout />}>
           <Route
             index

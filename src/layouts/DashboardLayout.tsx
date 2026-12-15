@@ -1072,6 +1072,7 @@ function SidebarContent({
                     to={item.index ? PATHS.DASHBOARD.ROOT : item.path}
                     icon={item.icon ? <item.icon /> : <FiLayout />}
                     label={item.label || ""}
+                    tag={item.tag}
                     exact={item.index}
                   />
                 )}
@@ -1257,6 +1258,7 @@ function CollapsibleNavItem({ item }: { item: RouteConfig }) {
 type SidebarItemProps = {
   icon?: React.ReactNode;
   label: string;
+  tag?: string;
   to: string;
   exact?: boolean;
 };
@@ -1264,6 +1266,7 @@ type SidebarItemProps = {
 export function SidebarItem({
   icon,
   label,
+  tag,
   to,
   exact = false,
 }: SidebarItemProps) {
@@ -1272,15 +1275,22 @@ export function SidebarItem({
       to={to}
       end={exact}
       className={({ isActive }) =>
-        `flex items-center gap-3 rounded-lg border px-4 py-3 text-sm transition-all ${
+        `flex items-center justify-between gap-2 rounded-lg border px-4 py-3 text-sm transition-all ${
           isActive
             ? "border-gray-300 bg-gray-100/80 font-bold text-gray-950 shadow-sm dark:border-white/10 dark:bg-white/10 dark:text-white dark:shadow-inner"
             : "border-transparent font-medium text-gray-700 hover:border-gray-200 hover:bg-gray-50 hover:text-gray-950 dark:text-gray-400 dark:hover:border-white/10 dark:hover:bg-white/5 dark:hover:text-white"
         }`
       }
     >
-      <span className="text-lg">{icon}</span>
-      {label}
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="text-lg">{icon}</span>
+        <span className="truncate">{label}</span>
+      </span>
+      {tag ? (
+        <span className="shrink-0 rounded-md bg-indigo-500/15 px-1.5 py-0.5 text-[11px] font-medium text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300">
+          {tag}
+        </span>
+      ) : null}
     </NavLink>
   );
 }
