@@ -41,6 +41,15 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  server: {
+    proxy: {
+      "/ai-api": {
+        target: "http://127.0.0.1:8020",
+        changeOrigin: true,
+        rewrite: (reqPath) => reqPath.replace(/^\/ai-api/, ""),
+      },
+    },
+  },
   build: {
     manifest: true,
     rollupOptions: {
