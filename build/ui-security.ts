@@ -8,12 +8,15 @@ type Scope =
   | "qr-products"
   | "catalogue"
   | "admin"
+  | "ai-playground"
   | "overview"
   | "contracts-dashboard";
 const normalized = (id: string) => id.split("?")[0].replace(/\\/g, "/");
 function rootScope(id: string): Scope | null {
   const file = normalized(id);
   if (/\/src\/pages\/authenticated\/.*\.tsx$/.test(file)) return "member";
+  if (/\/src\/pages\/private\/ai-playground\/.*\.tsx$/.test(file))
+    return "ai-playground";
   if (/\/src\/components\/(?:ModalContainer|DrawerContainer)\.tsx$/.test(file))
     return "admin";
   if (
@@ -53,7 +56,12 @@ function rootScope(id: string): Scope | null {
 export function privateUiBuild(
   dashboardRoles: readonly string[],
   toolRoles: Record<
-    "qr-products" | "catalogue" | "admin" | "overview" | "contracts-dashboard",
+    | "qr-products"
+    | "catalogue"
+    | "admin"
+    | "ai-playground"
+    | "overview"
+    | "contracts-dashboard",
     readonly string[]
   >,
   dashboardRoutes: readonly { pattern: string; scope: string }[],

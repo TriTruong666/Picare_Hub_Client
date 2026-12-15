@@ -6,6 +6,7 @@ import {
 } from "../constants/staticHubClients";
 
 export const ADMIN_ACCESS_ROLES: UserRole[] = ["admin"];
+export const AI_PLAYGROUND_ROLES: UserRole[] = ["admin", "ceo"];
 export const DASHBOARD_OVERVIEW_ROLES: UserRole[] = [
   "admin",
   "ceo",
@@ -30,12 +31,17 @@ export const DASHBOARD_SCOPE_ROLES = {
   dashboard: DASHBOARD_ACCESS_ROLES,
   overview: DASHBOARD_OVERVIEW_ROLES,
   admin: ADMIN_ACCESS_ROLES,
+  "ai-playground": AI_PLAYGROUND_ROLES,
   "contracts-dashboard": CONTRACT_DASHBOARD_ROLES,
   "qr-products": QR_DASHBOARD_ROLES,
 };
 
 // Specific sections precede the shell fallback; consumed by UI and build policy.
 export const DASHBOARD_ROUTE_POLICIES = [
+  {
+    pattern: "^/dashboard/ai-playground(?:/|$)",
+    scope: "ai-playground",
+  },
   {
     pattern: "^/dashboard/(?:accounts|storage|hub-clients|licenses)(?:/|$)",
     scope: "admin",
