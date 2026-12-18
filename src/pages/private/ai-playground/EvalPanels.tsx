@@ -34,6 +34,7 @@ import {
   FiShield,
   FiX,
 } from "react-icons/fi";
+import AiCustomSelect from "./AiCustomSelect";
 import type { ApiCostAnalytics, ApiEvalCase, ApiEvalResult } from "./aiApi";
 import { ROLE_OPTIONS } from "./mockData";
 import { ResizableDrawer } from "./ResizableDrawer";
@@ -1179,39 +1180,37 @@ function EvalCaseFormBody({
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-xs">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="block space-y-1.5">
-            <span className="font-medium text-gray-800 dark:text-white/80">
+          <div className="block space-y-1.5">
+            <span className="block font-medium text-gray-800 dark:text-white/80">
               Trợ lý kiểm thử
             </span>
-            <select
+            <AiCustomSelect
               value={botId}
-              onChange={(e) => setBotId(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#141418] dark:text-white"
-            >
-              {BOT_OPTIONS.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={setBotId}
+              ariaLabel="Trợ lý kiểm thử"
+              triggerClassName="dark:bg-[#141418]"
+              options={BOT_OPTIONS.map((b) => ({
+                value: b.id,
+                label: b.label,
+              }))}
+            />
+          </div>
 
-          <label className="block space-y-1.5">
-            <span className="font-medium text-gray-800 dark:text-white/80">
+          <div className="block space-y-1.5">
+            <span className="block font-medium text-gray-800 dark:text-white/80">
               Vai trò giả lập (RBAC)
             </span>
-            <select
+            <AiCustomSelect
               value={testRole}
-              onChange={(e) => setTestRole(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#141418] dark:text-white"
-            >
-              {ROLE_OPTIONS.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label} ({r.value})
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={setTestRole}
+              ariaLabel="Vai trò giả lập (RBAC)"
+              triggerClassName="dark:bg-[#141418]"
+              options={ROLE_OPTIONS.map((r) => ({
+                value: r.value,
+                label: `${r.label} (${r.value})`,
+              }))}
+            />
+          </div>
         </div>
 
         <label className="block space-y-1.5">

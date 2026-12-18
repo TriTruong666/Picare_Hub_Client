@@ -29,6 +29,7 @@ import {
   type ApiEvalsOverview,
   type EvalCostMode,
 } from "./aiApi";
+import AiCustomSelect from "./AiCustomSelect";
 import { DailyCostChart, EvalCaseModal, EvalResultDrawer } from "./EvalPanels";
 import { ROLE_OPTIONS } from "./mockData";
 
@@ -823,38 +824,45 @@ export default function EvalsWorkspace() {
               ) : null}
 
               {overview && overview.datasets.length > 1 ? (
-                <select
+                <AiCustomSelect
                   value={overview.active_dataset.id}
-                  onChange={(e) => {
-                    setSelectedDatasetId(e.target.value || null);
+                  onChange={(nextId) => {
+                    setSelectedDatasetId(nextId || null);
                     setSelectedRunId(null);
                   }}
-                  className="h-8.5 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-medium text-gray-800 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#111114] dark:text-white"
-                >
-                  {overview.datasets.map((ds) => (
-                    <option key={ds.id} value={ds.id}>
-                      {ds.name}
-                    </option>
-                  ))}
-                </select>
+                  ariaLabel="Bộ kiểm thử Golden Eval"
+                  className="w-auto min-w-[180px]"
+                  triggerClassName="h-8.5 px-2.5 font-medium"
+                  menuMinWidth={240}
+                  options={overview.datasets.map((ds) => ({
+                    value: ds.id,
+                    label: ds.name,
+                  }))}
+                />
               ) : null}
 
               {overview && overview.runs.length > 0 ? (
-                <select
+                <AiCustomSelect
                   value={selectedRunId ?? ""}
-                  onChange={(e) => setSelectedRunId(e.target.value || null)}
-                  className="h-8.5 max-w-[300px] rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-800 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#111114] dark:text-white"
-                >
-                  <option value="">
-                    Tổng hợp mới nhất ({caseStats.tested}/{caseStats.total} bài)
-                  </option>
-                  {overview.runs.map((run) => (
-                    <option key={run.id} value={run.id}>
-                      {run.label} · {run.completed_cases}/{run.total_cases} ·{" "}
-                      {formatPct(run.pass_rate)} ({formatDateTimeVi(run.created_at)})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(nextRunId) => setSelectedRunId(nextRunId || null)}
+                  ariaLabel="Chọn lượt chạy kiểm thử"
+                  className="w-auto max-w-[300px] min-w-[210px]"
+                  triggerClassName="h-8.5 px-2.5"
+                  menuAlign="right"
+                  menuMinWidth={320}
+                  menuMaxWidth={420}
+                  options={[
+                    {
+                      value: "",
+                      label: `Tổng hợp mới nhất (${caseStats.tested}/${caseStats.total} bài)`,
+                    },
+                    ...overview.runs.map((run) => ({
+                      value: run.id,
+                      label: `${run.label} · ${run.completed_cases}/${run.total_cases} · ${formatPct(run.pass_rate)}`,
+                      description: formatDateTimeVi(run.created_at),
+                    })),
+                  ]}
+                />
               ) : null}
 
               <button
