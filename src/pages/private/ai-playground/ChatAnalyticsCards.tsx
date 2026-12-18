@@ -35,6 +35,7 @@ import {
   FiPaperclip,
   FiX,
 } from "react-icons/fi";
+import AiCustomSelect from "./AiCustomSelect";
 import {
   downloadMessageExportApi,
   getMessageExportUrl,
@@ -1627,20 +1628,19 @@ export function KbSavePromptCardList({
                 aria-label="Tên chuẩn lưu vào Kho tri thức"
                 className="h-8.5 rounded-lg border border-[#DDE3EA] bg-white px-2.5 text-xs text-[#1F1F1F] focus:border-black focus:outline-none sm:col-span-5 dark:border-white/12 dark:bg-[#111214] dark:text-white dark:focus:border-white/40"
               />
-              <select
+              <AiCustomSelect
                 value={currentCol}
-                onChange={(e) =>
-                  setColSlugs((prev) => ({ ...prev, [item.upload_id]: e.target.value }))
+                onChange={(nextVal) =>
+                  setColSlugs((prev) => ({ ...prev, [item.upload_id]: nextVal }))
                 }
-                aria-label="Phân mục Kho tri thức"
-                className="h-8.5 rounded-lg border border-[#DDE3EA] bg-white px-2.5 text-xs text-[#1F1F1F] focus:border-black focus:outline-none sm:col-span-4 dark:border-white/12 dark:bg-[#111214] dark:text-white"
-              >
-                {collections.map((col) => (
-                  <option key={col.slug} value={col.slug}>
-                    {col.name}
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Phân mục Kho tri thức"
+                className="sm:col-span-4"
+                triggerClassName="h-8.5 border-[#DDE3EA] px-2.5 text-[#1F1F1F] dark:bg-[#111214]"
+                options={collections.map((col) => ({
+                  value: col.slug,
+                  label: col.name,
+                }))}
+              />
               <button
                 type="button"
                 disabled={disabled || isSaving}
