@@ -106,10 +106,7 @@ function ThinkingProcessPanel({
   if (!isLive) {
     if (orderedSteps.length === 0) return null;
     return (
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full"
-      >
+      <div onClick={(e) => e.stopPropagation()} className="w-full">
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
@@ -155,7 +152,8 @@ function ThinkingProcessPanel({
 
   // Live thinking state (before first answer token arrives)
   const elapsedSec = Math.max(1, Math.floor(durationMs / 1000));
-  const headline = latestStep?.title || fallbackStatus || "Đang xử lý yêu cầu...";
+  const headline =
+    latestStep?.title || fallbackStatus || "Đang xử lý yêu cầu...";
 
   return (
     <div className="space-y-2.5">
@@ -268,7 +266,10 @@ function normalizeMarkdownDisplay(markdown: string): string {
       // Odd indices are fenced or inline code blocks — leave untouched
       if (idx % 2 === 1) return segment;
       return segment
-        .replace(/\\\[([\s\S]*?)\\\]/g, (_m, expr: string) => `\n\n$$\n${expr.trim()}\n$$\n\n`)
+        .replace(
+          /\\\[([\s\S]*?)\\\]/g,
+          (_m, expr: string) => `\n\n$$\n${expr.trim()}\n$$\n\n`,
+        )
         .replace(/\\\((.+?)\\\)/g, (_m, expr: string) => `$${expr.trim()}$`)
         .replace(
           /\$\$([^\n$]+?)\$\$/g,
@@ -318,7 +319,11 @@ function remarkConvertBrTags() {
           continue;
         }
       }
-      if (child.type === "text" && typeof child.value === "string" && BR_INLINE_RE.test(child.value)) {
+      if (
+        child.type === "text" &&
+        typeof child.value === "string" &&
+        BR_INLINE_RE.test(child.value)
+      ) {
         BR_INLINE_RE.lastIndex = 0;
         const parts = child.value.split(BR_INLINE_RE);
         parts.forEach((part, idx) => {
@@ -339,9 +344,10 @@ function remarkConvertBrTags() {
 }
 
 const REMARK_PLUGINS = [remarkGfm, remarkMath, remarkConvertBrTags];
-const REHYPE_PLUGINS: [typeof rehypeKatex, { strict: boolean; throwOnError: boolean }][] = [
-  [rehypeKatex, { strict: false, throwOnError: false }],
-];
+const REHYPE_PLUGINS: [
+  typeof rehypeKatex,
+  { strict: boolean; throwOnError: boolean },
+][] = [[rehypeKatex, { strict: false, throwOnError: false }]];
 
 function formatMessageTime(iso: string): string {
   const d = new Date(iso);
@@ -401,18 +407,18 @@ const GEMINI_MARKDOWN_COMPONENTS: Components = {
     </strong>
   ),
   em: ({ children }) => (
-    <em className="italic text-[#3C4043] dark:text-[#C4C7C5]">{children}</em>
+    <em className="text-[#3C4043] italic dark:text-[#C4C7C5]">{children}</em>
   ),
   hr: () => (
     <hr className="my-6 border-0 border-t border-[#E3E7ED] dark:border-white/[0.08]" />
   ),
   blockquote: ({ children }) => (
-    <blockquote className="my-4 rounded-xl bg-[#F4F6F9] px-4 py-3 text-[13.5px] leading-[1.65] text-[#3C4043] [&_p]:my-0 [&_p]:text-[13.5px] [&_p]:leading-[1.65] [&_p]:text-inherit dark:bg-[#1E1F20] dark:text-[#C4C7C5]">
+    <blockquote className="my-4 rounded-xl bg-[#F4F6F9] px-4 py-3 text-[13.5px] leading-[1.65] text-[#3C4043] dark:bg-[#1E1F20] dark:text-[#C4C7C5] [&_p]:my-0 [&_p]:text-[13.5px] [&_p]:leading-[1.65] [&_p]:text-inherit">
       {children}
     </blockquote>
   ),
   pre: ({ children }) => (
-    <pre className="my-4 w-full overflow-x-auto rounded-xl border border-[#E3E7ED] bg-[#F8FAFD] px-4 py-3.5 font-mono text-[12.5px] leading-[1.65] text-[#1F1F1F] [&_code]:rounded-none [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit dark:border-white/[0.08] dark:bg-[#1E1F20] dark:text-[#E3E3E3]">
+    <pre className="my-4 w-full overflow-x-auto rounded-xl border border-[#E3E7ED] bg-[#F8FAFD] px-4 py-3.5 font-mono text-[12.5px] leading-[1.65] text-[#1F1F1F] dark:border-white/[0.08] dark:bg-[#1E1F20] dark:text-[#E3E3E3] [&_code]:rounded-none [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit">
       {children}
     </pre>
   ),
@@ -461,7 +467,9 @@ const GEMINI_MARKDOWN_COMPONENTS: Components = {
   ),
 };
 
-async function buildCompactImagePreview(file: File): Promise<string | undefined> {
+async function buildCompactImagePreview(
+  file: File,
+): Promise<string | undefined> {
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -693,6 +701,7 @@ function FloatingComposer({
 
 export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
   const {
+    isPlaygroundAdmin,
     apiBots,
     activeBotId,
     setActiveBotId,
@@ -719,27 +728,40 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
   } = usePlayground();
 
   const [draft, setDraft] = useState("");
-  const [attachedFiles, setAttachedFiles] = useState<ApiUserFileAttachment[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<ApiUserFileAttachment[]>(
+    [],
+  );
   const [uploadingCount, setUploadingCount] = useState(0);
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingStatus, setStreamingStatus] = useState<string | null>(null);
-  const [streamingThoughts, setStreamingThoughts] = useState<ApiThoughtStep[]>([]);
+  const [streamingThoughts, setStreamingThoughts] = useState<ApiThoughtStep[]>(
+    [],
+  );
   const [thinkingElapsedMs, setThinkingElapsedMs] = useState(0);
   const [activeDbTools, setActiveDbTools] = useState<string[]>([]);
   const [streamingMessageId, setStreamingMessageId] = useState<string>("");
-  const [streamingBotMeta, setStreamingBotMeta] = useState<ApiBotMetaCard | null>(null);
+  const [streamingBotMeta, setStreamingBotMeta] =
+    useState<ApiBotMetaCard | null>(null);
   const [streamingText, setStreamingText] = useState("");
   const [streamingSources, setStreamingSources] = useState<ApiCitation[]>([]);
-  const [streamingKpiGrid, setStreamingKpiGrid] = useState<ApiKpiGridCard | null>(null);
-  const [streamingCharts, setStreamingCharts] = useState<ApiInlineChartCard[]>([]);
+  const [streamingKpiGrid, setStreamingKpiGrid] =
+    useState<ApiKpiGridCard | null>(null);
+  const [streamingCharts, setStreamingCharts] = useState<ApiInlineChartCard[]>(
+    [],
+  );
   const [streamingExports, setStreamingExports] = useState<ApiExportCard[]>([]);
   const [streamingKbSavePrompts, setStreamingKbSavePrompts] = useState<
     ApiKbSavePromptCard[]
   >([]);
-  const [streamingEntityCards, setStreamingEntityCards] = useState<ApiEntityCard[]>([]);
-  const [streamingHandoff, setStreamingHandoff] = useState<ApiBotHandoffCard | null>(null);
+  const [streamingEntityCards, setStreamingEntityCards] = useState<
+    ApiEntityCard[]
+  >([]);
+  const [streamingHandoff, setStreamingHandoff] =
+    useState<ApiBotHandoffCard | null>(null);
   const [streamError, setStreamError] = useState<string | null>(null);
-  const [pendingUserPrompt, setPendingUserPrompt] = useState<string | null>(null);
+  const [pendingUserPrompt, setPendingUserPrompt] = useState<string | null>(
+    null,
+  );
   const [pendingUserAttachments, setPendingUserAttachments] = useState<
     ApiUserFileAttachment[]
   >([]);
@@ -1022,9 +1044,11 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
               ? (filesToSend as unknown as Array<Record<string, unknown>>)
               : undefined,
           playground_options: {
-            include_trace: true,
-            simulate_role: simulatedRole,
-            model_route_override: activeModelOverride,
+            include_trace: isPlaygroundAdmin,
+            ...(isPlaygroundAdmin ? { simulate_role: simulatedRole } : {}),
+            ...(isPlaygroundAdmin && activeModelOverride
+              ? { model_route_override: activeModelOverride }
+              : {}),
             enable_web_search: webSearchEnabled,
             deep_thinking: deepThinkingMode,
           },
@@ -1041,7 +1065,9 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
               kind: "bot_meta",
               bot_id: meta.bot_id,
               display_name:
-                meta.bot_display_name || matchedBot?.display_name || meta.bot_id,
+                meta.bot_display_name ||
+                matchedBot?.display_name ||
+                meta.bot_id,
               specialty: meta.bot_specialty || matchedBot?.specialty,
               routed_from_bot_id: meta.routed_from_bot_id ?? null,
               routed_from_display_name: meta.routed_from_display_name ?? null,
@@ -1063,7 +1089,9 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
               content: text,
               mood: null,
               citations: [],
-              attachments: filesToSend as unknown as Array<Record<string, unknown>>,
+              attachments: filesToSend as unknown as Array<
+                Record<string, unknown>
+              >,
               model_used: null,
               provider: null,
               prompt_version_id: null,
@@ -1082,7 +1110,9 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
               setPendingUserPrompt(null);
               setPendingUserAttachments([]);
               setActiveConversationId(meta.conversation_id);
-              setMessagesForConversation(meta.conversation_id, () => [userMessage]);
+              setMessagesForConversation(meta.conversation_id, () => [
+                userMessage,
+              ]);
               upsertLiveConversation({
                 id: meta.conversation_id,
                 bot_id: meta.bot_id,
@@ -1090,7 +1120,7 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
                   meta.title ||
                   (text.length > 60 ? `${text.slice(0, 57)}...` : text),
                 source_channel: "hub_playground",
-                simulated_role: simulatedRole,
+                simulated_role: isPlaygroundAdmin ? simulatedRole : null,
                 message_count: 1,
                 last_message_at: nowIso,
                 created_at: nowIso,
@@ -1098,7 +1128,9 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
               });
             } else {
               setMessagesForConversation(meta.conversation_id, (prev) =>
-                prev.map((m) => (m.id === tempUserId ? { ...m, id: resolvedUserMsgId } : m)),
+                prev.map((m) =>
+                  m.id === tempUserId ? { ...m, id: resolvedUserMsgId } : m,
+                ),
               );
               const existingSummary = liveConversations.find(
                 (c) => c.id === meta.conversation_id,
@@ -1117,7 +1149,9 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
             setStreamingStatus(st.message);
           },
           onThought: (step) => {
-            const exists = collectedThoughts.some((t) => t.index === step.index);
+            const exists = collectedThoughts.some(
+              (t) => t.index === step.index,
+            );
             if (!exists) {
               collectedThoughts.push(step);
               collectedThoughts.sort((a, b) => a.index - b.index);
@@ -1180,7 +1214,9 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
                   ? {
                       kind: "thinking_trace",
                       duration_ms:
-                        thinkingFinalMs || done.usage.ttft_ms || thinkingElapsedMs,
+                        thinkingFinalMs ||
+                        done.usage.ttft_ms ||
+                        thinkingElapsedMs,
                       steps: [...collectedThoughts],
                     }
                   : null;
@@ -1194,10 +1230,18 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
                 ...(collectedKpiGrid
                   ? [collectedKpiGrid as unknown as Record<string, unknown>]
                   : []),
-                ...(collectedCharts as unknown as Array<Record<string, unknown>>),
-                ...(collectedEntityCards as unknown as Array<Record<string, unknown>>),
-                ...(collectedExports as unknown as Array<Record<string, unknown>>),
-                ...(collectedKbSavePrompts as unknown as Array<Record<string, unknown>>),
+                ...(collectedCharts as unknown as Array<
+                  Record<string, unknown>
+                >),
+                ...(collectedEntityCards as unknown as Array<
+                  Record<string, unknown>
+                >),
+                ...(collectedExports as unknown as Array<
+                  Record<string, unknown>
+                >),
+                ...(collectedKbSavePrompts as unknown as Array<
+                  Record<string, unknown>
+                >),
                 ...(collectedHandoff
                   ? [collectedHandoff as unknown as Record<string, unknown>]
                   : []),
@@ -1254,8 +1298,12 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
                 ? [collectedKpiGrid as unknown as Record<string, unknown>]
                 : []),
               ...(collectedCharts as unknown as Array<Record<string, unknown>>),
-              ...(collectedEntityCards as unknown as Array<Record<string, unknown>>),
-              ...(collectedExports as unknown as Array<Record<string, unknown>>),
+              ...(collectedEntityCards as unknown as Array<
+                Record<string, unknown>
+              >),
+              ...(collectedExports as unknown as Array<
+                Record<string, unknown>
+              >),
             ],
             model_used: activeModelOverride,
             provider: "google_genai",
@@ -1337,7 +1385,7 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
             value={draft}
             onChange={setDraft}
             onSend={(text) => void handleSend(text)}
-            placeholder="Hỏi về sản phẩm, doanh thu, dán ảnh chụp hoặc đính kèm PDF/DOCX/XLSX..."
+            placeholder="Hỏi Picare Intelligence"
             maxWidthClass="max-w-[640px]"
             attachedFiles={attachedFiles}
             uploadingCount={uploadingCount}
@@ -1382,34 +1430,42 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
       if (needsWideLayout(m.content)) return true;
       const cards = parseAssistantRichCards(m.attachments);
       return Boolean(
-        cards.kpiGrid || cards.charts.length > 0 || cards.exportCards.length > 0,
+        cards.kpiGrid ||
+        cards.charts.length > 0 ||
+        cards.exportCards.length > 0,
       );
     }) ||
     needsWideLayout(streamingText) ||
-    Boolean(streamingKpiGrid || streamingCharts.length > 0 || streamingExports.length > 0);
+    Boolean(
+      streamingKpiGrid ||
+      streamingCharts.length > 0 ||
+      streamingExports.length > 0,
+    );
 
   const streamWidthClass = hasWideContent ? "max-w-[960px]" : "max-w-[740px]";
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden bg-white dark:bg-[#131314]">
-      {/* Subtle Borderless Floating X-Ray Toggle (no header bar) */}
-      <div className="absolute top-3.5 right-4 z-20">
-        <Tooltip content="Chi tiết phản hồi & X-Ray (Alt+I)" position="left">
-          <button
-            type="button"
-            onClick={() => setIsInfoOpen(!isInfoOpen)}
-            aria-label="Bật tắt bảng chi tiết X-Ray"
-            aria-pressed={isInfoOpen}
-            className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
-              isInfoOpen
-                ? "bg-[#1F1F1F] text-white dark:bg-[#E3E3E3] dark:text-[#131314]"
-                : "text-[#5F6368] hover:bg-[#F0F4F9] hover:text-[#1F1F1F] dark:text-white/50 dark:hover:bg-white/[0.08] dark:hover:text-white"
-            }`}
-          >
-            <FiInfo className="h-4 w-4" />
-          </button>
-        </Tooltip>
-      </div>
+      {/* Subtle Borderless Floating X-Ray Toggle (Admin only) */}
+      {isPlaygroundAdmin ? (
+        <div className="absolute top-3.5 right-4 z-20">
+          <Tooltip content="Chi tiết phản hồi & X-Ray (Alt+I)" position="left">
+            <button
+              type="button"
+              onClick={() => setIsInfoOpen(!isInfoOpen)}
+              aria-label="Bật tắt bảng chi tiết X-Ray"
+              aria-pressed={isInfoOpen}
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                isInfoOpen
+                  ? "bg-[#1F1F1F] text-white dark:bg-[#E3E3E3] dark:text-[#131314]"
+                  : "text-[#5F6368] hover:bg-[#F0F4F9] hover:text-[#1F1F1F] dark:text-white/50 dark:hover:bg-white/[0.08] dark:hover:text-white"
+              }`}
+            >
+              <FiInfo className="h-4 w-4" />
+            </button>
+          </Tooltip>
+        </div>
+      ) : null}
 
       {/* Headerless Full-Height Message Stream (Free-scrolling during streaming!) */}
       <div
@@ -1462,10 +1518,14 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
             return (
               <article
                 key={msg.id}
-                onClick={() => {
-                  setSelectedMessageId(msg.id);
-                  void loadMessageTrace(msg.id);
-                }}
+                onClick={
+                  isPlaygroundAdmin
+                    ? () => {
+                        setSelectedMessageId(msg.id);
+                        void loadMessageTrace(msg.id);
+                      }
+                    : undefined
+                }
                 className="space-y-4"
               >
                 <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#5F6368] dark:text-[#9AA0A6]">
@@ -1530,7 +1590,7 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
                   </div>
                 ) : null}
 
-                {kbSavePrompts.length > 0 ? (
+                {isPlaygroundAdmin && kbSavePrompts.length > 0 ? (
                   <div onClick={(e) => e.stopPropagation()}>
                     <KbSavePromptCardList
                       prompts={kbSavePrompts}
@@ -1539,27 +1599,32 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
                       disabled={isStreaming}
                       onSaved={(uploadId, savedDoc) => {
                         if (activeConversationId) {
-                          setMessagesForConversation(activeConversationId, (prev) =>
-                            prev.map((m) =>
-                              m.id !== msg.id
-                                ? m
-                                : {
-                                    ...m,
-                                    attachments: (m.attachments ?? []).map((att) =>
-                                      att.kind === "kb_save_prompt" &&
-                                      att.upload_id === uploadId
-                                        ? {
-                                            ...att,
-                                            saved: true,
-                                            saved_document_id: savedDoc.id,
-                                            saved_title: savedDoc.title,
-                                            saved_collection_slug: savedDoc.collectionSlug,
-                                            saved_chunk_count: savedDoc.childCount,
-                                          }
-                                        : att,
-                                    ),
-                                  },
-                            ),
+                          setMessagesForConversation(
+                            activeConversationId,
+                            (prev) =>
+                              prev.map((m) =>
+                                m.id !== msg.id
+                                  ? m
+                                  : {
+                                      ...m,
+                                      attachments: (m.attachments ?? []).map(
+                                        (att) =>
+                                          att.kind === "kb_save_prompt" &&
+                                          att.upload_id === uploadId
+                                            ? {
+                                                ...att,
+                                                saved: true,
+                                                saved_document_id: savedDoc.id,
+                                                saved_title: savedDoc.title,
+                                                saved_collection_slug:
+                                                  savedDoc.collectionSlug,
+                                                saved_chunk_count:
+                                                  savedDoc.childCount,
+                                              }
+                                            : att,
+                                      ),
+                                    },
+                              ),
                           );
                         }
                         void refreshKnowledgeBase();
@@ -1596,7 +1661,9 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
                           <span className="font-mono text-[11px] text-[#747775] dark:text-white/40">
                             [{idx + 1}]
                           </span>
-                          <span className="max-w-[280px] truncate">{src.title}</span>
+                          <span className="max-w-[280px] truncate">
+                            {src.title}
+                          </span>
                         </a>
                       ))}
                     </div>
@@ -1658,20 +1725,22 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
                     )}
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedMessageId(msg.id);
-                      void loadMessageTrace(msg.id);
-                      setIsInfoOpen(true);
-                    }}
-                    className="ml-auto rounded-full px-2.5 py-1 font-mono text-[11px] text-[#747775] transition hover:bg-[#F0F4F9] hover:text-[#1F1F1F] dark:text-white/45 dark:hover:bg-white/[0.08] dark:hover:text-white"
-                  >
-                    {msg.ttft_ms ? `${msg.ttft_ms}ms · ` : ""}
-                    {msg.model_used ? `${msg.model_used} · ` : ""}
-                    X-Ray
-                  </button>
+                  {isPlaygroundAdmin ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedMessageId(msg.id);
+                        void loadMessageTrace(msg.id);
+                        setIsInfoOpen(true);
+                      }}
+                      className="ml-auto rounded-full px-2.5 py-1 font-mono text-[11px] text-[#747775] transition hover:bg-[#F0F4F9] hover:text-[#1F1F1F] dark:text-white/45 dark:hover:bg-white/[0.08] dark:hover:text-white"
+                    >
+                      {msg.ttft_ms ? `${msg.ttft_ms}ms · ` : ""}
+                      {msg.model_used ? `${msg.model_used} · ` : ""}
+                      X-Ray
+                    </button>
+                  ) : null}
                 </div>
               </article>
             );
@@ -1732,7 +1801,9 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
               ) : null}
 
               {/* Cards only arrive AFTER streamingText finishes, rendered cleanly BELOW text */}
-              {streamingKpiGrid ? <KpiMetricGridCard card={streamingKpiGrid} /> : null}
+              {streamingKpiGrid ? (
+                <KpiMetricGridCard card={streamingKpiGrid} />
+              ) : null}
               {streamingCharts.length > 0 ? (
                 <InlineMiniChartGrid charts={streamingCharts} isDark={isDark} />
               ) : null}
@@ -1747,7 +1818,7 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
                   disabled={isStreaming}
                 />
               ) : null}
-              {streamingKbSavePrompts.length > 0 ? (
+              {isPlaygroundAdmin && streamingKbSavePrompts.length > 0 ? (
                 <KbSavePromptCardList
                   prompts={streamingKbSavePrompts}
                   collections={collections}
@@ -1764,7 +1835,8 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
                 />
               ) : null}
               {(() => {
-                const streamingWebSources = getGlobalWebCitations(streamingSources);
+                const streamingWebSources =
+                  getGlobalWebCitations(streamingSources);
                 if (streamingWebSources.length === 0) return null;
                 return (
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#5F6368] dark:text-[#9AA0A6]">
@@ -1780,7 +1852,9 @@ export default function HomeChatWorkspace({ isDark }: { isDark: boolean }) {
                         <span className="font-mono text-[11px] text-[#747775] dark:text-white/40">
                           [{idx + 1}]
                         </span>
-                        <span className="max-w-[280px] truncate">{src.title}</span>
+                        <span className="max-w-[280px] truncate">
+                          {src.title}
+                        </span>
                       </a>
                     ))}
                   </div>

@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   Navigate,
@@ -29,19 +36,30 @@ import {
   FiTrash2,
   FiX,
 } from "react-icons/fi";
+import { FullScreenSpinner } from "@/components/custom_ui/Spinner";
 import { Tooltip } from "@/components/custom_ui/Tooltip";
+import {
+  canAccessDashboard,
+  getDashboardHomePath,
+} from "@/config/dashboardAccess";
 import { PATHS } from "@/config/paths";
 import { useAuth } from "@/hooks/useAuth";
+import { ROLE_LABELS } from "@/types/User";
+import AiCustomSelect from "./AiCustomSelect";
 import { PlaygroundProvider } from "./PlaygroundContext";
 import { usePlayground } from "./usePlayground";
 import { ROLE_OPTIONS, type CanonicalRole } from "./mockData";
 import HomeChatWorkspace from "./HomeChatWorkspace";
-import KnowledgeStudioWorkspace from "./KnowledgeStudioWorkspace";
-import GlossaryWorkspace from "./GlossaryWorkspace";
-import RetrievalLabWorkspace from "./RetrievalLabWorkspace";
-import PromptsModelsWorkspace from "./PromptsModelsWorkspace";
-import MemoryWorkspace from "./MemoryWorkspace";
-import EvalsWorkspace from "./EvalsWorkspace";
+
+// Admin-only AI workspaces are lazy-loaded so Vite isolates them into `protected/admin/` chunks.
+const KnowledgeStudioWorkspace = lazy(
+  () => import("./KnowledgeStudioWorkspace"),
+);
+const GlossaryWorkspace = lazy(() => import("./GlossaryWorkspace"));
+const RetrievalLabWorkspace = lazy(() => import("./RetrievalLabWorkspace"));
+const PromptsModelsWorkspace = lazy(() => import("./PromptsModelsWorkspace"));
+const MemoryWorkspace = lazy(() => import("./MemoryWorkspace"));
+const EvalsWorkspace = lazy(() => import("./EvalsWorkspace"));
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (callback: () => void) => {
@@ -133,6 +151,7 @@ const UTILITY_NAV_ITEMS: Array<{
   label: string;
   path: string;
   icon: React.ComponentType<{ className?: string }>;
+  adminOnly?: boolean;
 }> = [
   {
     id: "chat",
@@ -145,30 +164,35 @@ const UTILITY_NAV_ITEMS: Array<{
     label: "Kho tri thức",
     path: PATHS.DASHBOARD.AI_PLAYGROUND.KNOWLEDGE,
     icon: FiFolder,
+    adminOnly: true,
   },
   {
     id: "retrieval",
     label: "Retrieval Lab",
     path: PATHS.DASHBOARD.AI_PLAYGROUND.RETRIEVAL_LAB,
     icon: FiTarget,
+    adminOnly: true,
   },
   {
     id: "prompts",
     label: "Prompt & Models",
     path: PATHS.DASHBOARD.AI_PLAYGROUND.PROMPTS,
     icon: FiSliders,
+    adminOnly: true,
   },
   {
     id: "memory",
     label: "Bộ nhớ dùng chung",
     path: PATHS.DASHBOARD.AI_PLAYGROUND.MEMORY,
     icon: FiDatabase,
+    adminOnly: true,
   },
   {
     id: "evals",
     label: "Đánh giá chuẩn",
     path: PATHS.DASHBOARD.AI_PLAYGROUND.EVALS,
     icon: FiCheckCircle,
+    adminOnly: true,
   },
 ];
 
@@ -190,6 +214,7 @@ function PlaygroundConversationSidebar({
   onItemPicked?: () => void;
 }) {
   const {
+    isPlaygroundAdmin,
     apiBots,
     modelRoutes,
     activeModelOverride,
@@ -328,22 +353,21 @@ function PlaygroundConversationSidebar({
           })}
         </div>
 
-        <select
-          aria-label="Giả lập vai trò RBAC"
-          value={simulatedRole}
-          onChange={(e) => setSimulatedRole(e.target.value as CanonicalRole)}
-          className="max-w-[116px] truncate rounded bg-transparent py-1 text-right text-[11.5px] text-[#5F6368] transition hover:text-[#1F1F1F] focus:outline-none dark:text-white/50 dark:hover:text-white"
-        >
-          {ROLE_OPTIONS.map((opt) => (
-            <option
-              key={opt.value}
-              value={opt.value}
-              className="bg-white text-[#1F1F1F] dark:bg-[#1E1F20] dark:text-[#E3E3E3]"
-            >
-              {opt.label}
-            </option>
-          ))}
-        </select>
+        {isPlaygroundAdmin ? (
+          <AiCustomSelect
+            ariaLabel="Giả lập vai trò RBAC"
+            variant="ghost"
+            menuAlign="right"
+            menuMinWidth={184}
+            className="max-w-[126px]"
+            value={simulatedRole}
+            onChange={(next) => setSimulatedRole(next as CanonicalRole)}
+            options={ROLE_OPTIONS.map((opt) => ({
+              value: opt.value,
+              label: opt.label,
+            }))}
+          />
+        ) : null}
       </div>
 
       {/* 2b. Compact Runtime Controls: Global Web Search, Deep Thinking & Model Route */}
@@ -394,33 +418,27 @@ function PlaygroundConversationSidebar({
           </button>
         </div>
 
-        {modelRoutes.length > 0 ? (
-          <div className="flex items-center justify-between text-[11px] text-[#5F6368] dark:text-white/50">
-            <span>Model</span>
-            <select
-              aria-label="Chọn model AI"
+        {isPlaygroundAdmin && modelRoutes.length > 0 ? (
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#5F6368] dark:text-white/50">
+            <span className="shrink-0">Model</span>
+            <AiCustomSelect
+              ariaLabel="Chọn model AI"
+              variant="ghost"
+              mono
+              menuAlign="right"
+              menuMinWidth={230}
+              className="max-w-[185px]"
+              triggerClassName="text-[11px] text-[#1F1F1F] dark:text-[#E3E3E3]"
               value={activeModelOverride ?? ""}
-              onChange={(e) =>
-                setActiveModelOverride(e.target.value ? e.target.value : null)
-              }
-              className="max-w-[175px] truncate rounded bg-transparent py-0.5 text-right font-mono text-[11px] text-[#1F1F1F] transition hover:text-black focus:outline-none dark:text-[#E3E3E3] dark:hover:text-white"
-            >
-              <option
-                value=""
-                className="bg-white text-[#1F1F1F] dark:bg-[#1E1F20] dark:text-[#E3E3E3]"
-              >
-                Tự động (Flash → Pro)
-              </option>
-              {modelRoutes.map((route) => (
-                <option
-                  key={route.id}
-                  value={route.name}
-                  className="bg-white text-[#1F1F1F] dark:bg-[#1E1F20] dark:text-[#E3E3E3]"
-                >
-                  {route.name}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => setActiveModelOverride(next ? next : null)}
+              options={[
+                { value: "", label: "Tự động (Flash → Pro)" },
+                ...modelRoutes.map((route) => ({
+                  value: route.name,
+                  label: route.name,
+                })),
+              ]}
+            />
           </div>
         ) : null}
       </div>
@@ -473,7 +491,9 @@ function PlaygroundConversationSidebar({
                     <div className="flex items-center justify-between gap-2 text-[11.5px] text-[#5F6368] dark:text-white/45">
                       <span className="truncate">
                         {conv.bot_id}
-                        {conv.simulated_role ? ` · ${conv.simulated_role}` : ""}
+                        {isPlaygroundAdmin && conv.simulated_role
+                          ? ` · ${conv.simulated_role}`
+                          : ""}
                       </span>
                       <span className="shrink-0 font-mono text-[11px] tabular-nums">
                         {formatCompactTime(conv.last_message_at ?? conv.updated_at)}
@@ -523,9 +543,11 @@ function PlaygroundConversationSidebar({
                   <span className="text-[13px] font-medium text-[#1F1F1F] dark:text-[#E3E3E3]">
                     {bot.display_name}
                   </span>
-                  <span className="font-mono text-[11px] text-[#5F6368] dark:text-white/40">
-                    {bot.default_route_name ?? "gemini"}
-                  </span>
+                  {isPlaygroundAdmin ? (
+                    <span className="font-mono text-[11px] text-[#5F6368] dark:text-white/40">
+                      {bot.default_route_name ?? "gemini"}
+                    </span>
+                  ) : null}
                 </div>
                 <p className="line-clamp-1 text-xs text-[#5F6368] dark:text-white/50">
                   {bot.specialty}
@@ -786,19 +808,31 @@ function AIPlaygroundLayoutInner() {
   const location = useLocation();
   const isDark = usePlaygroundDarkMode();
   const { user } = useAuth();
-  const { isInfoOpen, setIsInfoOpen } = usePlayground();
+  const { isPlaygroundAdmin, isInfoOpen, setIsInfoOpen } = usePlayground();
 
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isProfilePopoverOpen, setIsProfilePopoverOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const activeTab = resolveActiveTab(location.pathname);
-  const displayName = user?.name || "Quản trị viên";
-  const displayEmail = user?.email || "admin@picare.vn";
+  const visibleNavItems = useMemo(
+    () =>
+      UTILITY_NAV_ITEMS.filter(
+        (item) => !item.adminOnly || isPlaygroundAdmin,
+      ),
+    [isPlaygroundAdmin],
+  );
+  const exitHubPath = canAccessDashboard(user?.role)
+    ? getDashboardHomePath(user?.role)
+    : PATHS.LOGIN_CLIENT;
+  const displayName = user?.name || "Thành viên Picare";
+  const displayEmail =
+    user?.email || (user?.role ? ROLE_LABELS[user.role] || user.role : "");
   const userInitial = displayName.trim().charAt(0).toUpperCase();
 
-  // Keyboard shortcut Alt + I to toggle Right Info/X-Ray drawer
+  // Keyboard shortcut Alt + I to toggle Right Info/X-Ray drawer (admin only)
   useEffect(() => {
+    if (!isPlaygroundAdmin) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey && event.key.toLowerCase() === "i") {
         event.preventDefault();
@@ -807,7 +841,12 @@ function AIPlaygroundLayoutInner() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isInfoOpen, setIsInfoOpen]);
+  }, [isInfoOpen, isPlaygroundAdmin, setIsInfoOpen]);
+
+  // Hard client-side guard: non-admin users navigating directly to admin subroutes go straight to AI Chat
+  if (activeTab !== "chat" && !isPlaygroundAdmin) {
+    return <Navigate to={PATHS.DASHBOARD.AI_PLAYGROUND.ROOT} replace />;
+  }
 
   return (
     <div className="font-chat relative flex h-dvh w-screen overflow-hidden bg-white text-[#1F1F1F] antialiased transition-colors duration-200 [--font-mono:var(--font-mono-code)] dark:bg-[#131314] dark:text-[#E3E3E3]">
@@ -855,7 +894,7 @@ function AIPlaygroundLayoutInner() {
                       type="button"
                       onClick={() => {
                         setIsProfilePopoverOpen(false);
-                        navigate(PATHS.DASHBOARD.ROOT);
+                        navigate(exitHubPath);
                       }}
                       className="flex w-full items-center justify-center rounded bg-black px-3 py-2 text-xs font-normal text-white transition hover:bg-black/85 dark:bg-white dark:text-black dark:hover:bg-white/90"
                     >
@@ -873,7 +912,7 @@ function AIPlaygroundLayoutInner() {
             aria-label="Danh mục AI Playground"
             className="flex w-full flex-col items-center gap-2 px-2"
           >
-            {UTILITY_NAV_ITEMS.map((item) => {
+            {visibleNavItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
@@ -933,7 +972,7 @@ function AIPlaygroundLayoutInner() {
           <Tooltip content="Thoát về Picare Hub" position="right">
             <button
               type="button"
-              onClick={() => navigate(PATHS.DASHBOARD.ROOT)}
+              onClick={() => navigate(exitHubPath)}
               aria-label="Thoát về Picare Hub"
               className="flex h-9.5 w-9.5 items-center justify-center rounded border border-gray-300 bg-white text-gray-800 transition-all duration-150 hover:border-black hover:text-black active:scale-95 dark:border-white/15 dark:bg-white/[0.03] dark:text-white/70 dark:hover:border-white/40 dark:hover:text-white"
             >
@@ -943,20 +982,22 @@ function AIPlaygroundLayoutInner() {
         </div>
       </aside>
 
-      {activeTab !== "chat" ? (
+      {activeTab !== "chat" && isPlaygroundAdmin ? (
         <main className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-white dark:bg-[#131314]">
-          <Routes>
-            <Route path="knowledge" element={<KnowledgeStudioWorkspace />} />
-            <Route path="knowledge/glossary" element={<GlossaryWorkspace />} />
-            <Route path="retrieval-lab" element={<RetrievalLabWorkspace />} />
-            <Route path="prompts" element={<PromptsModelsWorkspace />} />
-            <Route path="memory" element={<MemoryWorkspace />} />
-            <Route path="evals" element={<EvalsWorkspace />} />
-            <Route
-              path="*"
-              element={<Navigate to={PATHS.DASHBOARD.AI_PLAYGROUND.ROOT} replace />}
-            />
-          </Routes>
+          <Suspense fallback={<FullScreenSpinner />}>
+            <Routes>
+              <Route path="knowledge" element={<KnowledgeStudioWorkspace />} />
+              <Route path="knowledge/glossary" element={<GlossaryWorkspace />} />
+              <Route path="retrieval-lab" element={<RetrievalLabWorkspace />} />
+              <Route path="prompts" element={<PromptsModelsWorkspace />} />
+              <Route path="memory" element={<MemoryWorkspace />} />
+              <Route path="evals" element={<EvalsWorkspace />} />
+              <Route
+                path="*"
+                element={<Navigate to={PATHS.DASHBOARD.AI_PLAYGROUND.ROOT} replace />}
+              />
+            </Routes>
+          </Suspense>
         </main>
       ) : (
         <>
@@ -999,30 +1040,32 @@ function AIPlaygroundLayoutInner() {
             <HomeChatWorkspace isDark={isDark} />
           </main>
 
-          {/* PHẦN 4: THÔNG TIN ĐOẠN CHAT / X-RAY */}
-          <AnimatePresence initial={false}>
-            {isInfoOpen ? (
-              <>
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  onClick={() => setIsInfoOpen(false)}
-                  className="fixed inset-0 z-30 bg-black/50 xl:hidden"
-                />
-                <motion.aside
-                  aria-label="Chi tiết phản hồi & X-Ray"
-                  initial={{ width: 0, opacity: 0 }}
-                  animate={{ width: 320, opacity: 1 }}
-                  exit={{ width: 0, opacity: 0 }}
-                  transition={{ duration: 0.18, ease: "easeOut" }}
-                  className="fixed top-0 right-0 bottom-0 z-40 flex h-full w-80 shrink-0 flex-col overflow-hidden border-l border-[#E3E7ED] bg-[#F8FAFD] shadow-xl xl:relative xl:z-20 xl:shadow-none dark:border-white/[0.08] dark:bg-[#18191B]"
-                >
-                  <PlaygroundRightInfoPanel onClose={() => setIsInfoOpen(false)} />
-                </motion.aside>
-              </>
-            ) : null}
-          </AnimatePresence>
+          {/* PHẦN 4: THÔNG TIN ĐOẠN CHAT / X-RAY (Admin only) */}
+          {isPlaygroundAdmin ? (
+            <AnimatePresence initial={false}>
+              {isInfoOpen ? (
+                <>
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={() => setIsInfoOpen(false)}
+                    className="fixed inset-0 z-30 bg-black/50 xl:hidden"
+                  />
+                  <motion.aside
+                    aria-label="Chi tiết phản hồi & X-Ray"
+                    initial={{ width: 0, opacity: 0 }}
+                    animate={{ width: 320, opacity: 1 }}
+                    exit={{ width: 0, opacity: 0 }}
+                    transition={{ duration: 0.18, ease: "easeOut" }}
+                    className="fixed top-0 right-0 bottom-0 z-40 flex h-full w-80 shrink-0 flex-col overflow-hidden border-l border-[#E3E7ED] bg-[#F8FAFD] shadow-xl xl:relative xl:z-20 xl:shadow-none dark:border-white/[0.08] dark:bg-[#18191B]"
+                  >
+                    <PlaygroundRightInfoPanel onClose={() => setIsInfoOpen(false)} />
+                  </motion.aside>
+                </>
+              ) : null}
+            </AnimatePresence>
+          ) : null}
         </>
       )}
 
@@ -1064,7 +1107,9 @@ function AIPlaygroundLayoutInner() {
 
                       <div className="space-y-3 p-4 text-xs leading-relaxed text-gray-600 dark:text-white/70">
                         <p>
-                          Môi trường chạy trực tiếp trên Picare Core AI Server (Gemini 3.5 + Google Search Grounding + Prompt Versioning).
+                          {isPlaygroundAdmin
+                            ? "Môi trường quản trị và trò chuyện trực tiếp trên Picare Core AI Server."
+                            : "Trợ lý AI nội bộ Picare hỗ trợ tra cứu dữ liệu, phân tích nghiệp vụ và soạn thảo tài liệu."}
                         </p>
                         <div className="grid grid-cols-2 gap-2 border-t border-gray-200 pt-3 text-[11px] dark:border-white/10">
                           <div className="flex items-center justify-between">
@@ -1085,12 +1130,14 @@ function AIPlaygroundLayoutInner() {
                               Shift + Enter
                             </kbd>
                           </div>
-                          <div className="flex items-center justify-between">
-                            <span>Soi X-Ray</span>
-                            <kbd className="rounded border border-gray-300 px-1.5 py-0.5 font-mono text-[10px] dark:border-white/15">
-                              Alt + I
-                            </kbd>
-                          </div>
+                          {isPlaygroundAdmin ? (
+                            <div className="flex items-center justify-between">
+                              <span>Soi X-Ray</span>
+                              <kbd className="rounded border border-gray-300 px-1.5 py-0.5 font-mono text-[10px] dark:border-white/15">
+                                Alt + I
+                              </kbd>
+                            </div>
+                          ) : null}
                         </div>
                       </div>
 
