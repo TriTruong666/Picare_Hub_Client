@@ -20,6 +20,7 @@ import {
   FiSearch,
   FiSliders,
 } from "react-icons/fi";
+import AiCustomSelect from "./AiCustomSelect";
 import {
   checkModelRouteHealthApi,
   createBotPromptDraftApi,
@@ -1230,43 +1231,41 @@ export default function PromptsModelsWorkspace() {
                     /* BOT & MODEL CONFIGURATION TAB */
                     <div className="max-w-3xl space-y-6 text-xs">
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <label className="block space-y-1.5">
-                          <span className="font-medium text-gray-800 dark:text-white/85">
+                        <div className="block space-y-1.5">
+                          <span className="block font-medium text-gray-800 dark:text-white/85">
                             Model mặc định (Default Route)
                           </span>
-                          <select
+                          <AiCustomSelect
                             value={cfgDefaultRouteId}
-                            onChange={(e) => setCfgDefaultRouteId(e.target.value)}
-                            className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#111114] dark:text-white dark:focus:border-primary"
-                          >
-                            <option value="">Chọn route mặc định...</option>
-                            {chatRoutes.map((r) => (
-                              <option key={r.id} value={r.id}>
-                                {r.name} ({r.model_name})
-                                {r.is_active ? "" : " [Đang tắt]"}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                            onChange={setCfgDefaultRouteId}
+                            ariaLabel="Model mặc định (Default Route)"
+                            options={[
+                              { value: "", label: "Chọn route mặc định..." },
+                              ...chatRoutes.map((r) => ({
+                                value: r.id,
+                                label: `${r.name} (${r.model_name})${r.is_active ? "" : " [Đang tắt]"}`,
+                              })),
+                            ]}
+                          />
+                        </div>
 
-                        <label className="block space-y-1.5">
-                          <span className="font-medium text-gray-800 dark:text-white/85">
+                        <div className="block space-y-1.5">
+                          <span className="block font-medium text-gray-800 dark:text-white/85">
                             Model nâng cấp (Deep Thinking / Escalation)
                           </span>
-                          <select
+                          <AiCustomSelect
                             value={cfgEscalationRouteId}
-                            onChange={(e) => setCfgEscalationRouteId(e.target.value)}
-                            className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#111114] dark:text-white dark:focus:border-primary"
-                          >
-                            <option value="">Không cấu hình model nâng cấp</option>
-                            {chatRoutes.map((r) => (
-                              <option key={r.id} value={r.id}>
-                                {r.name} ({r.model_name})
-                                {r.is_active ? "" : " [Đang tắt]"}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                            onChange={setCfgEscalationRouteId}
+                            ariaLabel="Model nâng cấp (Deep Thinking / Escalation)"
+                            options={[
+                              { value: "", label: "Không cấu hình model nâng cấp" },
+                              ...chatRoutes.map((r) => ({
+                                value: r.id,
+                                label: `${r.name} (${r.model_name})${r.is_active ? "" : " [Đang tắt]"}`,
+                              })),
+                            ]}
+                          />
+                        </div>
                       </div>
 
                       <div className="space-y-3.5">

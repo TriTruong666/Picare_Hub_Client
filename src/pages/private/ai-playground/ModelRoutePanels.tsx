@@ -13,6 +13,7 @@ import {
   FiSave,
   FiX,
 } from "react-icons/fi";
+import AiCustomSelect from "./AiCustomSelect";
 import {
   applyThinkingLevelToParams,
   extractRouteThinkingLevel,
@@ -195,65 +196,64 @@ function ModelRouteDrawerForm({
           </label>
 
           {route.capability === "chat" ? (
-            <label className="block space-y-1.5">
-              <span className="font-medium text-gray-700 dark:text-white/75">
+            <div className="block space-y-1.5">
+              <span className="block font-medium text-gray-700 dark:text-white/75">
                 Thinking Level (Mức độ suy luận)
               </span>
-              <select
+              <AiCustomSelect
                 value={thinkingLevel}
-                onChange={(e) =>
-                  setThinkingLevel(e.target.value as ModelThinkingLevelOption)
+                onChange={(next) =>
+                  setThinkingLevel(next as ModelThinkingLevelOption)
                 }
-                className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#111114] dark:text-white dark:focus:border-primary"
-              >
-                {THINKING_LEVEL_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Thinking Level (Mức độ suy luận)"
+                options={THINKING_LEVEL_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: opt.label,
+                  description: opt.hint,
+                }))}
+              />
               <p className="text-[11px] text-gray-500 dark:text-white/45">
                 {THINKING_LEVEL_OPTIONS.find((o) => o.value === thinkingLevel)?.hint}
               </p>
-            </label>
+            </div>
           ) : null}
 
-          <label className="block space-y-1.5">
+          <div className="block space-y-1.5">
             <span className="flex items-center gap-1.5 font-medium text-gray-700 dark:text-white/75">
               <FiLink2 className="h-3.5 w-3.5 text-gray-400" />
               <span>Route dự phòng khi hết quota / lỗi (Failover)</span>
             </span>
-            <select
+            <AiCustomSelect
               value={fallbackRouteId}
-              onChange={(e) => setFallbackRouteId(e.target.value)}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#111114] dark:text-white dark:focus:border-primary"
-            >
-              <option value="">Không cấu hình fallback riêng</option>
-              {fallbackCandidates.map((cand) => (
-                <option key={cand.id} value={cand.id}>
-                  {cand.name} ({cand.model_name})
-                  {cand.is_active ? "" : " [Đang tắt]"}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={setFallbackRouteId}
+              ariaLabel="Route dự phòng khi hết quota / lỗi (Failover)"
+              options={[
+                { value: "", label: "Không cấu hình fallback riêng" },
+                ...fallbackCandidates.map((cand) => ({
+                  value: cand.id,
+                  label: `${cand.name} (${cand.model_name})${cand.is_active ? "" : " [Đang tắt]"}`,
+                })),
+              ]}
+            />
+          </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block space-y-1.5">
-              <span className="font-medium text-gray-700 dark:text-white/75">
+            <div className="block space-y-1.5">
+              <span className="block font-medium text-gray-700 dark:text-white/75">
                 Chính sách dữ liệu
               </span>
-              <select
+              <AiCustomSelect
                 value={residencyPolicy}
-                onChange={(e) =>
-                  setResidencyPolicy(e.target.value as "cloud_allowed" | "local_only")
+                onChange={(next) =>
+                  setResidencyPolicy(next as "cloud_allowed" | "local_only")
                 }
-                className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#111114] dark:text-white dark:focus:border-primary"
-              >
-                <option value="cloud_allowed">Cloud Allowed</option>
-                <option value="local_only">Local Only (On-Prem)</option>
-              </select>
-            </label>
+                ariaLabel="Chính sách dữ liệu"
+                options={[
+                  { value: "cloud_allowed", label: "Cloud Allowed" },
+                  { value: "local_only", label: "Local Only (On-Prem)" },
+                ]}
+              />
+            </div>
 
             <label className="block space-y-1.5">
               <span className="font-medium text-gray-700 dark:text-white/75">
@@ -589,14 +589,14 @@ export function CreateModelRouteModal({
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <label className="block space-y-1.5">
-                    <span className="font-medium text-gray-700 dark:text-white/75">
+                  <div className="block space-y-1.5">
+                    <span className="block font-medium text-gray-700 dark:text-white/75">
                       Provider
                     </span>
-                    <select
+                    <AiCustomSelect
                       value={provider}
-                      onChange={(e) => {
-                        const next = e.target.value as ApiModelRouteCreatePayload["provider"];
+                      onChange={(nextVal) => {
+                        const next = nextVal as ApiModelRouteCreatePayload["provider"];
                         setProvider(next);
                         if (next === "google_genai") {
                           setSecretEnvKey("GEMINI_API_KEY");
@@ -615,36 +615,34 @@ export function CreateModelRouteModal({
                           setResidencyPolicy("local_only");
                         }
                       }}
-                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#141418] dark:text-white"
-                    >
-                      {Object.entries(MODEL_PROVIDER_LABELS).map(([k, label]) => (
-                        <option key={k} value={k}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      ariaLabel="Provider"
+                      triggerClassName="dark:bg-[#141418]"
+                      options={Object.entries(MODEL_PROVIDER_LABELS).map(([k, label]) => ({
+                        value: k,
+                        label,
+                      }))}
+                    />
+                  </div>
 
-                  <label className="block space-y-1.5">
-                    <span className="font-medium text-gray-700 dark:text-white/75">
+                  <div className="block space-y-1.5">
+                    <span className="block font-medium text-gray-700 dark:text-white/75">
                       Năng lực
                     </span>
-                    <select
+                    <AiCustomSelect
                       value={capability}
-                      onChange={(e) =>
+                      onChange={(nextVal) =>
                         setCapability(
-                          e.target.value as ApiModelRouteCreatePayload["capability"],
+                          nextVal as ApiModelRouteCreatePayload["capability"],
                         )
                       }
-                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#141418] dark:text-white"
-                    >
-                      {Object.entries(MODEL_CAPABILITY_LABELS).map(([k, label]) => (
-                        <option key={k} value={k}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      ariaLabel="Năng lực"
+                      triggerClassName="dark:bg-[#141418]"
+                      options={Object.entries(MODEL_CAPABILITY_LABELS).map(([k, label]) => ({
+                        value: k,
+                        label,
+                      }))}
+                    />
+                  </div>
                 </div>
 
                 {/* Residency Cards */}
@@ -699,44 +697,45 @@ export function CreateModelRouteModal({
                       className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 font-mono text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#141418] dark:text-white"
                     />
                   </label>
-                  <label className="block space-y-1.5">
-                    <span className="font-medium text-gray-700 dark:text-white/75">
+                  <div className="block space-y-1.5">
+                    <span className="block font-medium text-gray-700 dark:text-white/75">
                       Route dự phòng (Failover)
                     </span>
-                    <select
+                    <AiCustomSelect
                       value={fallbackRouteId}
-                      onChange={(e) => setFallbackRouteId(e.target.value)}
-                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#141418] dark:text-white"
-                    >
-                      <option value="">Không chọn</option>
-                      {fallbackCandidates.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      onChange={setFallbackRouteId}
+                      ariaLabel="Route dự phòng (Failover)"
+                      triggerClassName="dark:bg-[#141418]"
+                      options={[
+                        { value: "", label: "Không chọn" },
+                        ...fallbackCandidates.map((r) => ({
+                          value: r.id,
+                          label: r.name,
+                        })),
+                      ]}
+                    />
+                  </div>
                 </div>
 
                 {capability === "chat" ? (
-                  <label className="block space-y-1.5">
-                    <span className="font-medium text-gray-700 dark:text-white/75">
+                  <div className="block space-y-1.5">
+                    <span className="block font-medium text-gray-700 dark:text-white/75">
                       Thinking Level (Mức độ suy luận)
                     </span>
-                    <select
+                    <AiCustomSelect
                       value={thinkingLevel}
-                      onChange={(e) =>
-                        setThinkingLevel(e.target.value as ModelThinkingLevelOption)
+                      onChange={(next) =>
+                        setThinkingLevel(next as ModelThinkingLevelOption)
                       }
-                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#141418] dark:text-white"
-                    >
-                      {THINKING_LEVEL_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      ariaLabel="Thinking Level (Mức độ suy luận)"
+                      triggerClassName="dark:bg-[#141418]"
+                      options={THINKING_LEVEL_OPTIONS.map((opt) => ({
+                        value: opt.value,
+                        label: opt.label,
+                        description: opt.hint,
+                      }))}
+                    />
+                  </div>
                 ) : null}
 
                 <label className="block space-y-1.5">
