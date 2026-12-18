@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import PublicRoutes from "./PublicRoutes";
 import { PATHS } from "@/config/paths";
+import { AI_PLAYGROUND_ROLES } from "@/config/dashboardAccess";
 import ContractPartnerSignPage from "@/pages/public/ContractPartnerSignPage";
 import QRProductPreviewPage from "@/pages/public/QRProductPreviewPage";
 import { FullScreenSpinner } from "@/components/custom_ui/Spinner";
@@ -22,6 +23,10 @@ const CataloguePublicGalleryPage = lazy(
 );
 
 const PrivateRoutes = lazy(() => import("./PrivateRoutes"));
+
+const AIPlaygroundShell = lazy(
+  () => import("@/pages/private/ai-playground/AIPlaygroundShell"),
+);
 
 const PrivateContractRoutes = lazy(() => import("./PrivateContractRoutes"));
 
@@ -44,6 +49,16 @@ const QRProductEditPage = lazy(
 export default function AppRouter() {
   return (
     <Routes>
+      <Route
+        path="/dashboard/ai-playground/*"
+        element={
+          <AuthGuard allowedRoles={AI_PLAYGROUND_ROLES}>
+            <Suspense fallback={<FullScreenSpinner />}>
+              <AIPlaygroundShell />
+            </Suspense>
+          </AuthGuard>
+        }
+      />
       <Route
         path="/dashboard/*"
         element={
