@@ -28,7 +28,7 @@ import {
 import { getApiErrorMessage } from "@/common/api.error";
 import { useAuth } from "@/hooks/useAuth";
 import { PATHS } from "@/config/paths";
-import { canAccessDashboard } from "@/config/dashboardAccess";
+import { canAccessDashboardPath } from "@/config/dashboardAccess";
 import {
   useHubClients,
   useHubClientDetail,
@@ -687,8 +687,11 @@ export default function LoginHubFormSection({
         }
       }
 
-      if (isDashboardRedirect && !canAccessDashboard(currentUser?.role)) {
-        setFormError("Tài khoản không có quyền truy cập dashboard.");
+      if (
+        isDashboardRedirect &&
+        !canAccessDashboardPath(currentUser?.role, redirectPath)
+      ) {
+        setFormError("Tài khoản không có quyền truy cập trang này.");
         return;
       }
 

@@ -3,7 +3,7 @@ import AeroShards from "@/components/reactbit/AeroShard";
 import LoginHubFormSection from "@/components/custom_ui/LoginHubFormSection";
 import { useAuth } from "@/hooks/useAuth";
 import { PATHS } from "@/config/paths";
-import { canAccessDashboard } from "@/config/dashboardAccess";
+import { canAccessDashboardPath } from "@/config/dashboardAccess";
 
 function getSafeRedirectPath(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) {
@@ -32,7 +32,7 @@ export default function LoginHubPage() {
     isAuthenticated &&
     redirectParam &&
     isDashboardRedirect &&
-    !canAccessDashboard(user?.role) &&
+    !canAccessDashboardPath(user?.role, redirectPath) &&
     !clientId
   ) {
     return <Navigate to={PATHS.LOGIN_CLIENT} replace />;
