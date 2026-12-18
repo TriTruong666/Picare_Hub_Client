@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiChevronDown,
+  FiCpu,
   FiLogOut,
   FiLayout,
   FiGrid,
@@ -14,6 +15,7 @@ import logoPicareNewBlack from "@/assets/images/logo_picare_new_black.png";
 import { useAuth } from "@/hooks/useAuth";
 import { useLogout } from "@/hooks/data/useAuthHooks";
 import {
+  canAccessAiPlayground,
   canAccessDashboard,
   getDashboardHomePath,
 } from "@/config/dashboardAccess";
@@ -87,6 +89,7 @@ export function PublicLandingNavbar({
   const user = propUser !== undefined ? propUser : auth.user;
   const { mutate: logout } = useLogout();
   const canUseDashboard = canAccessDashboard(user?.role);
+  const canUseAiPlayground = canAccessAiPlayground(user?.role);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuContainerRef = useRef<HTMLDivElement>(null);
 
@@ -428,6 +431,20 @@ export function PublicLandingNavbar({
                               className="text-zinc-500 transition-colors group-hover:text-[#FFA336]"
                             />
                             <span>Bảng điều khiển Hub</span>
+                          </Link>
+                        )}
+
+                        {canUseAiPlayground && (
+                          <Link
+                            to={PATHS.DASHBOARD.AI_PLAYGROUND.ROOT}
+                            onClick={() => setIsUserMenuOpen(false)}
+                            className="group flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-[#FFA336]"
+                          >
+                            <FiCpu
+                              size={14}
+                              className="text-zinc-500 transition-colors group-hover:text-[#FFA336]"
+                            />
+                            <span>AI Playground</span>
                           </Link>
                         )}
 

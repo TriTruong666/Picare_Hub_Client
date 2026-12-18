@@ -5,6 +5,7 @@ import { IoBusinessOutline } from "react-icons/io5";
 import logo from "@/assets/images/logo.png";
 import {
   FiChevronDown,
+  FiCpu,
   FiGlobe,
   FiUser,
   FiSettings,
@@ -17,6 +18,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLogout } from "@/hooks/data/useAuthHooks";
 import { STATIC_HUB_CLIENTS } from "@/constants/staticHubClients";
 import {
+  canAccessAiPlayground,
   canAccessDashboard,
   getDashboardHomePath,
 } from "@/config/dashboardAccess";
@@ -36,6 +38,7 @@ export default function LandingHeader({
   const { isAuthenticated, user } = useAuth();
   const { mutate: logout } = useLogout();
   const canUseDashboard = canAccessDashboard(user?.role);
+  const canUseAiPlayground = canAccessAiPlayground(user?.role);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -390,6 +393,16 @@ export default function LandingHeader({
                         >
                           <FiLayout size={16} className="text-white/40" />
                           Hub Dashboard
+                        </Link>
+                      ) : null}
+                      {canUseAiPlayground ? (
+                        <Link
+                          to={PATHS.DASHBOARD.AI_PLAYGROUND.ROOT}
+                          className="flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] text-white/70 transition-colors hover:bg-white/5 hover:text-white"
+                          onClick={() => setIsUserMenuOpen(false)}
+                        >
+                          <FiCpu size={16} className="text-white/40" />
+                          AI Playground
                         </Link>
                       ) : null}
                       {canUseDashboard && (
