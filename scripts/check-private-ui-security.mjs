@@ -87,6 +87,7 @@ const service = createUiAccess({
       ![
         "token=fixture-admin",
         "token=fixture-member",
+        "token=fixture-demo",
         "token=fixture-inactive",
         "token=fixture-marketing",
         "token=fixture-business_development",
@@ -169,6 +170,7 @@ try {
   }
   const admin = { Cookie: "token=fixture-admin" },
     member = { Cookie: "token=fixture-member" },
+    demo = { Cookie: "token=fixture-demo" },
     fake = { Cookie: "token=made-up" },
     spoof = {
       "User-Agent": "Mozilla/5.0",
@@ -210,9 +212,28 @@ try {
     await check(uri, 200, admin, true);
   }
   await check("/dashboard", 403, member, true);
+  await check("/dashboard/ai-playground", 200, member, true);
+  await check("/dashboard/ai-playground", 403, demo, true);
+  for (const uri of [
+    "/dashboard/ai-playground/knowledge",
+    "/dashboard/ai-playground/knowledge/glossary",
+    "/dashboard/ai-playground/retrieval-lab",
+    "/dashboard/ai-playground/prompts",
+    "/dashboard/ai-playground/memory",
+    "/dashboard/ai-playground/evals",
+  ]) {
+    await check(uri, 200, admin, true);
+    await check(uri, 403, member, true);
+    await check(uri, 403, demo, true);
+  }
   const marketing = { Cookie: "token=fixture-marketing" },
     business = { Cookie: "token=fixture-business_development" },
     finance = { Cookie: "token=fixture-finance" };
+  for (const hdr of [marketing, business, finance]) {
+    await check("/dashboard/ai-playground", 200, hdr, true);
+    await check("/dashboard/ai-playground/knowledge", 403, hdr, true);
+    await check("/dashboard/ai-playground/evals", 403, hdr, true);
+  }
   for (const uri of [
     "/qr-products/generator",
     "/qr-products/example/edit",
@@ -271,8 +292,14 @@ try {
       "/dashboard/hub-clients",
       "/dashboard/licenses",
       "/dashboard/settings/system",
+      "/dashboard/ai-playground/knowledge",
+      "/dashboard/ai-playground/retrieval-lab",
+      "/dashboard/ai-playground/prompts",
+      "/dashboard/ai-playground/memory",
+      "/dashboard/ai-playground/evals",
     ])
       await check(uri, 403, headers, true);
+    await check("/dashboard/ai-playground", 200, headers, true);
     for (const [file, scope] of Object.entries(policy.files))
       if (scope === "admin") await check(file, 403, headers, true);
   }
@@ -286,7 +313,15 @@ try {
     await check(uri, 401, spoof, true);
     await check(uri, 401, fake, true);
     await check(uri, 200, admin, true);
-    await check(uri, scope === "member" ? 200 : 403, member, true);
+    await check(
+      uri,
+      scope === "member" || policy.scopeRoles[scope].includes("warehouse")
+        ? 200
+        : 403,
+      member,
+      true,
+    );
+    await check(uri, scope === "member" ? 200 : 403, demo, true);
     await check(
       uri,
       scope === "member" || policy.scopeRoles[scope].includes("marketing")
