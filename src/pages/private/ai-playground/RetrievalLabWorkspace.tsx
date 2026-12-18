@@ -15,6 +15,7 @@ import {
   FiSliders,
   FiX,
 } from "react-icons/fi";
+import AiCustomSelect from "./AiCustomSelect";
 import {
   testKbRetrievalApi,
   type ApiRetrievalHit,
@@ -512,32 +513,35 @@ export default function RetrievalLabWorkspace() {
             ) : null}
           </div>
 
-          <select
-            aria-label="Phân mục kiểm thử"
+          <AiCustomSelect
+            ariaLabel="Phân mục kiểm thử"
             value={collectionSlug}
-            onChange={(e) => setCollectionSlug(e.target.value)}
-            className="h-9.5 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-black focus:outline-none dark:border-white/15 dark:bg-[#111113] dark:text-white"
-          >
-            <option value="all">Tất cả phân mục</option>
-            {collections.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            onChange={setCollectionSlug}
+            className="w-auto min-w-[170px]"
+            triggerClassName="h-9.5 border-gray-300 dark:border-white/15 dark:bg-[#111113]"
+            menuMinWidth={220}
+            options={[
+              { value: "all", label: "Tất cả phân mục" },
+              ...collections.map((c) => ({
+                value: c.slug,
+                label: c.name,
+              })),
+            ]}
+          />
 
-          <select
-            aria-label="Giả lập vai trò RBAC"
+          <AiCustomSelect
+            ariaLabel="Giả lập vai trò RBAC"
             value={simulatedRole}
-            onChange={(e) => setSimulatedRole(e.target.value as CanonicalRole)}
-            className="h-9.5 rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-800 focus:border-black focus:outline-none dark:border-white/15 dark:bg-[#111113] dark:text-white"
-          >
-            {ROLE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                RBAC: {opt.label}
-              </option>
-            ))}
-          </select>
+            onChange={(next) => setSimulatedRole(next as CanonicalRole)}
+            className="w-auto min-w-[165px]"
+            triggerClassName="h-9.5 border-gray-300 dark:border-white/15 dark:bg-[#111113]"
+            menuMinWidth={210}
+            menuAlign="right"
+            options={ROLE_OPTIONS.map((opt) => ({
+              value: opt.value,
+              label: `RBAC: ${opt.label}`,
+            }))}
+          />
 
           <button
             type="submit"

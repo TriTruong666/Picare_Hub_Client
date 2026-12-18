@@ -8,6 +8,7 @@ import {
   FiSearch,
   FiTrash2,
 } from "react-icons/fi";
+import AiCustomSelect from "./AiCustomSelect";
 import {
   createGlossaryTermApi,
   deleteGlossaryTermApi,
@@ -250,17 +251,17 @@ export default function GlossaryWorkspace() {
           placeholder="Từ đồng nghĩa / không dấu (cách nhau dấu phẩy)"
           className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-gray-900 placeholder:text-gray-400 focus:border-black focus:outline-none md:col-span-3 dark:border-white/12 dark:bg-[#111114] dark:text-white dark:placeholder:text-white/35 dark:focus:border-primary"
         />
-        <select
+        <AiCustomSelect
           value={department}
-          onChange={(e) => setDepartment(e.target.value)}
-          className="rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-gray-900 focus:border-black focus:outline-none md:col-span-2 dark:border-white/12 dark:bg-[#111114] dark:text-white"
-        >
-          {Object.entries(DEPT_LABELS).map(([k, label]) => (
-            <option key={k} value={k}>
-              {label}
-            </option>
-          ))}
-        </select>
+          onChange={setDepartment}
+          ariaLabel="Phòng ban thuật ngữ"
+          className="md:col-span-2"
+          triggerClassName="px-2.5 py-2"
+          options={Object.entries(DEPT_LABELS).map(([k, label]) => ({
+            value: k,
+            label,
+          }))}
+        />
         <button
           type="submit"
           disabled={busyId === "create" || !term.trim() || !expansion.trim()}
