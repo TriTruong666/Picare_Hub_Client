@@ -12,6 +12,7 @@ import {
   FiUpload,
   FiX,
 } from "react-icons/fi";
+import AiCustomSelect from "./AiCustomSelect";
 import {
   getKnowledgeFileMeta,
   ROLE_OPTIONS,
@@ -725,20 +726,19 @@ export function KnowledgeEditModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-normal text-gray-700 dark:text-white/70">
+                  <span className="mb-1 block text-xs font-normal text-gray-700 dark:text-white/70">
                     Phân mục (Collection)
-                  </label>
-                  <select
+                  </span>
+                  <AiCustomSelect
                     value={collectionSlug}
-                    onChange={(e) => setCollectionSlug(e.target.value)}
-                    className="dark:focus:border-primary h-9 w-full rounded-lg border border-gray-300 bg-white px-3 text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/15 dark:bg-black dark:text-white"
-                  >
-                    {collections.map((c) => (
-                      <option key={c.slug} value={c.slug}>
-                        {c.name} ({c.residency === "local_only" ? "Local Only" : "Cloud"})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setCollectionSlug}
+                    ariaLabel="Phân mục (Collection)"
+                    triggerClassName="h-9 border-gray-300 dark:border-white/15 dark:bg-black"
+                    options={collections.map((c) => ({
+                      value: c.slug,
+                      label: `${c.name} (${c.residency === "local_only" ? "Local Only" : "Cloud"})`,
+                    }))}
+                  />
                 </div>
 
                 {/* Multi-select RBAC roles matching ChatNewConversationModal member picker */}

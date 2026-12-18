@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { FiCheck, FiX } from "react-icons/fi";
+import AiCustomSelect from "./AiCustomSelect";
 import {
   MEMORY_CATEGORY_LABELS,
   type ApiMemoryAccessScope,
@@ -76,45 +77,46 @@ function MemoryFactFormBody({
         </label>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="block space-y-1.5">
-            <span className="font-medium text-gray-800 dark:text-white/80">
+          <div className="block space-y-1.5">
+            <span className="block font-medium text-gray-800 dark:text-white/80">
               Nhóm ghi nhớ
             </span>
-            <select
+            <AiCustomSelect
               value={category}
-              onChange={(e) => setCategory(e.target.value as ApiMemoryCategory)}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:border-black focus:outline-none dark:border-white/12 dark:bg-[#141418] dark:text-white"
-            >
-              {(Object.entries(MEMORY_CATEGORY_LABELS) as Array<[ApiMemoryCategory, string]>).map(
-                ([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ),
-              )}
-            </select>
-          </label>
+              onChange={(next) => setCategory(next as ApiMemoryCategory)}
+              ariaLabel="Nhóm ghi nhớ"
+              triggerClassName="dark:bg-[#141418]"
+              options={(
+                Object.entries(MEMORY_CATEGORY_LABELS) as Array<
+                  [ApiMemoryCategory, string]
+                >
+              ).map(([k, label]) => ({
+                value: k,
+                label,
+              }))}
+            />
+          </div>
 
-          <label className="block space-y-1.5">
-            <span className="font-medium text-gray-800 dark:text-white/80">
+          <div className="block space-y-1.5">
+            <span className="block font-medium text-gray-800 dark:text-white/80">
               Phạm vi chia sẻ
             </span>
-            <select
+            <AiCustomSelect
               value={namespace === "ceo_private" ? "ceo_only" : accessScope}
               disabled={namespace === "ceo_private"}
-              onChange={(e) => setAccessScope(e.target.value as ApiMemoryAccessScope)}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 focus:border-black focus:outline-none disabled:opacity-65 dark:border-white/12 dark:bg-[#141418] dark:text-white"
-            >
-              {namespace === "ceo_private" ? (
-                <option value="ceo_only">Độc quyền CEO (Prototype-5)</option>
-              ) : (
-                <>
-                  <option value="shared_squad">Dùng chung toàn đội (P1–P4)</option>
-                  <option value="bot_only">Riêng 1 trợ lý nguồn</option>
-                </>
-              )}
-            </select>
-          </label>
+              onChange={(next) => setAccessScope(next as ApiMemoryAccessScope)}
+              ariaLabel="Phạm vi chia sẻ"
+              triggerClassName="dark:bg-[#141418]"
+              options={
+                namespace === "ceo_private"
+                  ? [{ value: "ceo_only", label: "Độc quyền CEO (Prototype-5)" }]
+                  : [
+                      { value: "shared_squad", label: "Dùng chung toàn đội (P1–P4)" },
+                      { value: "bot_only", label: "Riêng 1 trợ lý nguồn" },
+                    ]
+              }
+            />
+          </div>
         </div>
 
         <label className="block space-y-1.5">
