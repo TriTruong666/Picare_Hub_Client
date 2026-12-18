@@ -15,6 +15,12 @@ const normalized = (id: string) => id.split("?")[0].replace(/\\/g, "/");
 function rootScope(id: string): Scope | null {
   const file = normalized(id);
   if (/\/src\/pages\/authenticated\/.*\.tsx$/.test(file)) return "member";
+  if (
+    /\/src\/pages\/private\/ai-playground\/(?:KnowledgeStudioWorkspace|KnowledgeModals|KnowledgeDocumentDrawer|GlossaryWorkspace|RetrievalLabWorkspace|PromptsModelsWorkspace|ModelRoutePanels|MemoryWorkspace|MemoryFactModal|EvalsWorkspace|EvalPanels)\.tsx$/.test(
+      file,
+    )
+  )
+    return "admin";
   if (/\/src\/pages\/private\/ai-playground\/.*\.tsx$/.test(file))
     return "ai-playground";
   if (/\/src\/components\/(?:ModalContainer|DrawerContainer)\.tsx$/.test(file))

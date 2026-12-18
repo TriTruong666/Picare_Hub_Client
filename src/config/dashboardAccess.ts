@@ -1,4 +1,4 @@
-import type { UserRole } from "../types/User";
+import { USER_ROLES, type UserRole } from "../types/User";
 import { PATHS } from "./paths";
 import {
   getStaticHubClientRoles,
@@ -6,7 +6,10 @@ import {
 } from "../constants/staticHubClients";
 
 export const ADMIN_ACCESS_ROLES: UserRole[] = ["admin"];
-export const AI_PLAYGROUND_ROLES: UserRole[] = ["admin", "ceo"];
+export const AI_PLAYGROUND_ADMIN_ROLES: UserRole[] = ["admin"];
+export const AI_PLAYGROUND_ROLES: UserRole[] = USER_ROLES.filter(
+  (role) => role !== "demo",
+);
 export const DASHBOARD_OVERVIEW_ROLES: UserRole[] = [
   "admin",
   "ceo",
@@ -39,6 +42,11 @@ export const DASHBOARD_SCOPE_ROLES = {
 // Specific sections precede the shell fallback; consumed by UI and build policy.
 export const DASHBOARD_ROUTE_POLICIES = [
   {
+    pattern:
+      "^/dashboard/ai-playground/(?:knowledge|retrieval-lab|prompts|memory|evals)(?:/|$)",
+    scope: "admin",
+  },
+  {
     pattern: "^/dashboard/ai-playground(?:/|$)",
     scope: "ai-playground",
   },
@@ -57,13 +65,22 @@ export function canAccessDashboard(role?: UserRole | null) {
   return !!role && DASHBOARD_ACCESS_ROLES.includes(role);
 }
 
+export function canAccessAiPlayground(role?: UserRole | null) {
+  return !!role && AI_PLAYGROUND_ROLES.includes(role);
+}
+
+export function canAccessAiPlaygroundAdmin(role?: UserRole | null) {
+  return !!role && AI_PLAYGROUND_ADMIN_ROLES.includes(role);
+}
+
 export function canAccessDashboardPath(
   role: UserRole | null | undefined,
   pathname: string,
 ) {
   if (!role) return false;
+  const cleanPath = pathname.split(/[?#]/)[0] || "/";
   const rule = DASHBOARD_ROUTE_POLICIES.find((item) =>
-    new RegExp(item.pattern).test(pathname),
+    new RegExp(item.pattern).test(cleanPath),
   );
   return !!rule && DASHBOARD_SCOPE_ROLES[rule.scope].includes(role);
 }
