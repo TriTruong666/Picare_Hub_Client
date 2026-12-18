@@ -5,6 +5,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { canAccessAiPlaygroundAdmin } from "@/config/dashboardAccess";
+import { useAuth } from "@/hooks/useAuth";
+import type { UserRole } from "@/types/User";
 import {
   deleteConversationApi,
   deleteKbDocumentApi,
@@ -96,13 +99,59 @@ function mapApiDocument(d: ApiKbDocument): MockDocument {
   };
 }
 
+function mapHubRoleToCanonical(role?: UserRole | null): CanonicalRole {
+  switch (role) {
+    case "ceo":
+      return "ceo";
+    case "admin":
+      return "admin";
+    case "finance":
+      return "finance";
+    case "hr":
+      return "hr";
+    case "sales":
+    case "business_development":
+      return "sales";
+    case "marketing":
+    case "ecom":
+    case "admin_brand":
+      return "marketing_ecom";
+    case "warehouse":
+    case "logistics":
+    case "supply_chain":
+    case "qc":
+      return "operations";
+    default:
+      return "intern";
+  }
+}
+
 export function PlaygroundProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const isPlaygroundAdmin = canAccessAiPlaygroundAdmin(user?.role);
+  const actualCanonicalRole = useMemo(
+    () => mapHubRoleToCanonical(user?.role),
+    [user?.role],
+  );
+
   // Real backend state (Chat, Bots, Conversations, Messages, Traces)
-  const [activeBotId, setActiveBotId] = useState<string>("prototype-5");
-  const [simulatedRole, setSimulatedRoleState] = useState<CanonicalRole>("ceo");
+  const [activeBotId, setActiveBotId] = useState<string>(() =>
+    user?.role === "ceo" || isPlaygroundAdmin ? "prototype-5" : "prototype-1",
+  );
+  const [simulatedRoleState, setSimulatedRoleState] = useState<CanonicalRole>(
+    () => (isPlaygroundAdmin ? "ceo" : actualCanonicalRole),
+  );
+  const simulatedRole: CanonicalRole = isPlaygroundAdmin
+    ? simulatedRoleState
+    : actualCanonicalRole;
   const [apiBots, setApiBots] = useState<ApiBotSummary[]>([]);
-  const [modelRoutes, setModelRoutes] = useState<ApiModelRoute[]>([]);
-  const [activeModelOverride, setActiveModelOverride] = useState<string | null>(null);
+  const [modelRoutesState, setModelRoutes] = useState<ApiModelRoute[]>([]);
+  const modelRoutes = useMemo(
+    () => (isPlaygroundAdmin ? modelRoutesState : []),
+    [isPlaygroundAdmin, modelRoutesState],
+  );
+  const [activeModelOverrideState, setActiveModelOverrideState] = useState<string | null>(null);
+  const activeModelOverride = isPlaygroundAdmin ? activeModelOverrideState : null;
   const [webSearchEnabled, setWebSearchEnabled] = useState<boolean>(true);
   const [deepThinkingMode, setDeepThinkingMode] =
     useState<DeepThinkingMode>("auto");
@@ -119,13 +168,15 @@ export function PlaygroundProvider({ children }: { children: ReactNode }) {
 
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
-  const [isInfoOpen, setIsInfoOpen] = useState(false);
+  const [isInfoOpenState, setIsInfoOpenState] = useState(false);
+  const isInfoOpen = isPlaygroundAdmin ? isInfoOpenState : false;
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
 
-  // Real Postgres-backed Knowledge Studio state
+  // Real Postgres-backed Knowledge Studio state (loaded for admin only)
   const [collections, setCollections] = useState<MockCollection[]>(MOCK_COLLECTIONS);
   const [documents, setDocuments] = useState<MockDocument[]>([]);
-  const [kbLoading, setKbLoading] = useState<boolean>(true);
+  const [kbLoadingState, setKbLoading] = useState<boolean>(isPlaygroundAdmin);
+  const kbLoading = isPlaygroundAdmin ? kbLoadingState : false;
   const [kbError, setKbError] = useState<string | null>(null);
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null);
 
@@ -137,17 +188,40 @@ export function PlaygroundProvider({ children }: { children: ReactNode }) {
   const clearApiError = useCallback(() => setApiError(null), []);
   const clearKbError = useCallback(() => setKbError(null), []);
 
-  const setSimulatedRole = useCallback((nextRole: CanonicalRole) => {
-    setSimulatedRoleState(nextRole);
-    if (nextRole === "ceo") {
-      setActiveBotId("prototype-5");
-    }
-  }, []);
+  const setActiveModelOverride = useCallback(
+    (routeName: string | null) => {
+      if (!isPlaygroundAdmin) return;
+      setActiveModelOverrideState(routeName);
+    },
+    [isPlaygroundAdmin],
+  );
 
-  // Load real bots whenever simulatedRole changes
+  const setIsInfoOpen = useCallback(
+    (open: boolean) => {
+      if (!isPlaygroundAdmin) {
+        setIsInfoOpenState(false);
+        return;
+      }
+      setIsInfoOpenState(open);
+    },
+    [isPlaygroundAdmin],
+  );
+
+  const setSimulatedRole = useCallback(
+    (nextRole: CanonicalRole) => {
+      if (!isPlaygroundAdmin) return;
+      setSimulatedRoleState(nextRole);
+      if (nextRole === "ceo") {
+        setActiveBotId("prototype-5");
+      }
+    },
+    [isPlaygroundAdmin],
+  );
+
+  // Load real bots (admin passes simulatedRole; non-admin uses real authenticated role)
   useEffect(() => {
     let cancelled = false;
-    fetchBotsApi(simulatedRole)
+    fetchBotsApi(isPlaygroundAdmin ? simulatedRole : undefined)
       .then((items) => {
         if (cancelled) return;
         setApiBots(items);
@@ -169,10 +243,11 @@ export function PlaygroundProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [simulatedRole]);
+  }, [isPlaygroundAdmin, simulatedRole]);
 
-  // Load real model routes once
+  // Load real model routes once (admin only — endpoint requires admin privilege)
   useEffect(() => {
+    if (!isPlaygroundAdmin) return;
     let cancelled = false;
     fetchModelRoutesApi()
       .then((items) => {
@@ -185,7 +260,7 @@ export function PlaygroundProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isPlaygroundAdmin]);
 
   const refreshConversations = useCallback(async () => {
     setLoadingConversations(true);
@@ -226,43 +301,52 @@ export function PlaygroundProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const loadConversationMessages = useCallback(async (conversationId: string) => {
-    setLoadingMessages(true);
-    try {
-      const items = await fetchConversationMessagesApi(conversationId);
-      setMessagesByConvId((prev) => ({
-        ...prev,
-        [conversationId]: items,
-      }));
-      const lastAssistant = [...items].reverse().find((m) => m.role === "assistant");
-      setSelectedMessageId(lastAssistant?.id ?? null);
-      if (lastAssistant) {
-        const trace = await fetchMessageTraceApi(lastAssistant.id);
-        if (trace) {
-          setTracesByMessageId((prev) => ({
-            ...prev,
-            [lastAssistant.id]: trace,
-          }));
+  const loadConversationMessages = useCallback(
+    async (conversationId: string) => {
+      setLoadingMessages(true);
+      try {
+        const items = await fetchConversationMessagesApi(conversationId);
+        setMessagesByConvId((prev) => ({
+          ...prev,
+          [conversationId]: items,
+        }));
+        const lastAssistant = [...items]
+          .reverse()
+          .find((m) => m.role === "assistant");
+        setSelectedMessageId(lastAssistant?.id ?? null);
+        if (isPlaygroundAdmin && lastAssistant) {
+          const trace = await fetchMessageTraceApi(lastAssistant.id);
+          if (trace) {
+            setTracesByMessageId((prev) => ({
+              ...prev,
+              [lastAssistant.id]: trace,
+            }));
+          }
         }
+      } catch (err: unknown) {
+        setApiError(
+          err instanceof Error ? err.message : "Không tải được lịch sử tin nhắn.",
+        );
+      } finally {
+        setLoadingMessages(false);
       }
-    } catch (err: unknown) {
-      setApiError(
-        err instanceof Error ? err.message : "Không tải được lịch sử tin nhắn.",
-      );
-    } finally {
-      setLoadingMessages(false);
-    }
-  }, []);
+    },
+    [isPlaygroundAdmin],
+  );
 
-  const loadMessageTrace = useCallback(async (messageId: string) => {
-    const trace = await fetchMessageTraceApi(messageId);
-    if (trace) {
-      setTracesByMessageId((prev) => ({
-        ...prev,
-        [messageId]: trace,
-      }));
-    }
-  }, []);
+  const loadMessageTrace = useCallback(
+    async (messageId: string) => {
+      if (!isPlaygroundAdmin) return;
+      const trace = await fetchMessageTraceApi(messageId);
+      if (trace) {
+        setTracesByMessageId((prev) => ({
+          ...prev,
+          [messageId]: trace,
+        }));
+      }
+    },
+    [isPlaygroundAdmin],
+  );
 
   const upsertLiveConversation = useCallback((conv: ApiConversationSummary) => {
     setLiveConversations((prev) => {
@@ -306,8 +390,12 @@ export function PlaygroundProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  // Real Knowledge Base (PostgreSQL) CRUD & Upload handlers
+  // Real Knowledge Base (PostgreSQL) CRUD & Upload handlers (admin only)
   const refreshKnowledgeBase = useCallback(async () => {
+    if (!isPlaygroundAdmin) {
+      setKbLoading(false);
+      return;
+    }
     setKbLoading(true);
     try {
       const [cols, docs] = await Promise.all([
@@ -326,9 +414,10 @@ export function PlaygroundProvider({ children }: { children: ReactNode }) {
     } finally {
       setKbLoading(false);
     }
-  }, []);
+  }, [isPlaygroundAdmin]);
 
   useEffect(() => {
+    if (!isPlaygroundAdmin) return;
     let cancelled = false;
     Promise.all([fetchKbCollectionsApi(), fetchKbDocumentsApi()])
       .then(([cols, docs]) => {
@@ -351,7 +440,7 @@ export function PlaygroundProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isPlaygroundAdmin]);
 
   const loadDocumentDetail = useCallback(async (docId: string) => {
     try {
@@ -576,6 +665,7 @@ export function PlaygroundProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<PlaygroundContextValue>(
     () => ({
+      isPlaygroundAdmin,
       apiBots,
       modelRoutes,
       activeModelOverride,
@@ -632,9 +722,11 @@ export function PlaygroundProvider({ children }: { children: ReactNode }) {
       upsertConversation,
     }),
     [
+      isPlaygroundAdmin,
       apiBots,
       modelRoutes,
       activeModelOverride,
+      setActiveModelOverride,
       webSearchEnabled,
       deepThinkingMode,
       liveConversations,
@@ -657,6 +749,7 @@ export function PlaygroundProvider({ children }: { children: ReactNode }) {
       activeConversationId,
       isCommandOpen,
       isInfoOpen,
+      setIsInfoOpen,
       selectedMessageId,
       collections,
       documents,

@@ -38,6 +38,9 @@ export interface UpdateMockDocumentInput {
 }
 
 export interface PlaygroundContextValue {
+  // True only for Hub `admin` role (unlocks Knowledge, Retrieval, Prompts, Memory, Evals, X-Ray & Role Sim)
+  isPlaygroundAdmin: boolean;
+
   // Real Backend API state (Chat, Bots, Conversations, Messages, Traces)
   apiBots: ApiBotSummary[];
   modelRoutes: ApiModelRoute[];
